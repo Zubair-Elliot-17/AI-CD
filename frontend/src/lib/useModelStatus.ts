@@ -6,7 +6,7 @@ import { api, API_URL } from "./api";
 import { engine, LIMITS, type EngineStatus } from "./engine";
 
 export type ModelState =
-  | { state: "checking" | "waking" | "ready" | "offline" }
+  | { state: "idle" | "checking" | "waking" | "ready" | "offline" }
   | { state: "downloading"; loaded: number; total: number };
 
 export type Limits = { min_words: number; max_chars: number; max_file_bytes: number };
@@ -17,20 +17,22 @@ const GIVE_UP_MS = 4 * 60_000;
 function fromEngine(s: EngineStatus): ModelState {
   if (s.state === "loading") return { state: "downloading", loaded: s.loaded, total: s.total };
   if (s.state === "error") return { state: "offline" };
-  return { state: s.state === "ready" ? "ready" : "checking" };
+  return { state: s.state };
 }
 
-/** Browser mode: starts the model download. Server mode: polls /health until the model is up. */
+/** Browser mode: the 125 MB download waits until someone starts using the detector. */
+export function warmModel() {
+  if (!API_URL) engine.load();
+}
+
+/** Server mode: polls /health until the model is up. */
 export function useModelStatus(): { status: ModelState; limits: Limits } {
   const local = useSyncExternalStore(engine.subscribe, () => engine.status);
   const [status, setStatus] = useState<ModelState>({ state: "checking" });
   const [limits, setLimits] = useState<Limits>(LIMITS);
 
   useEffect(() => {
-    if (!API_URL) {
-      engine.load();
-      return;
-    }
+    if (!API_URL) return;
 
     const started = Date.now();
     const controller = new AbortController();

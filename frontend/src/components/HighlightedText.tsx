@@ -6,19 +6,19 @@ import { useState } from "react";
 import type { SentenceResult } from "../lib/api";
 import { pct, sentenceTone } from "../lib/format";
 
+// Line style differs per tone, so colour is never the only cue. Human text is left unmarked.
 const TONE_CLASS = {
-  "ai-strong": "bg-ai-wash",
-  ai: "bg-ai-wash-soft",
-  unsure: "bg-unsure-wash",
-  human: "bg-human-wash",
-  none: "",
+  "ai-strong": "bg-ai-wash underline decoration-ai decoration-solid decoration-2 underline-offset-4",
+  ai: "bg-ai-wash-soft underline decoration-ai decoration-dashed decoration-2 underline-offset-4",
+  unsure: "bg-transparent underline decoration-muted decoration-dotted decoration-2 underline-offset-4",
+  human: "bg-transparent",
+  none: "bg-transparent",
 } as const;
 
 const LEGEND = [
   { tone: "ai-strong", label: "Very likely AI" },
   { tone: "ai", label: "Leans AI" },
   { tone: "unsure", label: "Unsure" },
-  { tone: "human", label: "Leans human" },
 ] as const;
 
 interface Props {
@@ -49,11 +49,9 @@ export function HighlightedText({ text, sentences }: Props) {
         data-tone={tone}
         onMouseEnter={() => setActive(i)}
         onFocus={() => setActive(i)}
-        style={{ "--i": i } as React.CSSProperties}
         className={clsx(
-          "rounded-sm px-0.5 py-px text-inherit outline-none transition-shadow box-decoration-clone",
+          "rounded-sm px-0.5 py-px text-fg outline-none transition-shadow box-decoration-clone",
           TONE_CLASS[tone],
-          tone !== "none" && "wash-in",
           active === i && "ring-2 ring-uv",
         )}
       >
@@ -68,16 +66,11 @@ export function HighlightedText({ text, sentences }: Props) {
     <div className="card overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-3 text-xs text-muted sm:px-7">
         {LEGEND.map(({ tone, label }) => (
-          <span key={tone} className="flex items-center gap-1.5">
-            <span
-              className={clsx(
-                "size-3 rounded-sm ring-1 ring-fg/20",
-                TONE_CLASS[tone],
-              )}
-            />
-            {label}
+          <span key={tone}>
+            <span className={clsx("px-1 text-sm text-fg", TONE_CLASS[tone])}>{label}</span>
           </span>
         ))}
+        <span>Unmarked text reads as human.</span>
         <span
           className="ml-auto min-h-4 font-medium text-fg"
           aria-live="polite"
@@ -86,11 +79,11 @@ export function HighlightedText({ text, sentences }: Props) {
             ? current.ai_probability === null
               ? `Sentence ${active! + 1}: too short to score`
               : `Sentence ${active! + 1}: ${pct(current.ai_probability)} likely AI`
-            : "Hover a sentence for its score"}
+            : "Tap or hover a sentence for its score"}
         </span>
       </div>
       <div
-        className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap px-5 py-5 font-serif text-[1.0625rem] leading-8 text-fg sm:px-7"
+        className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap px-5 py-5 text-lg leading-8 text-fg sm:px-7"
         onMouseLeave={() => setActive(null)}
       >
         {parts}

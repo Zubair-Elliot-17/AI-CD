@@ -4,21 +4,15 @@
 import clsx from "clsx";
 import { FileUp, X } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
-import {
-  AnalysisProgress,
-  Analysing,
-  MIN_ANALYSIS_MS,
-} from "../components/Analysing";
 import { ResultView } from "../components/ResultView";
 import { ModelStatus } from "../components/ModelStatus";
 import { api, ApiError, type DetectResult } from "../lib/api";
 import { countWords } from "../lib/format";
 import { history } from "../lib/history";
 import { SAMPLES } from "../lib/samples";
-import { useModelStatus } from "../lib/useModelStatus";
+import { useModelStatus, warmModel } from "../lib/useModelStatus";
 
 const ACCEPT = ".pdf,.docx,.txt,.md";
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function Detect() {
   const { status, limits } = useModelStatus();
@@ -27,7 +21,6 @@ export default function Detect() {
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DetectResult | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -47,6 +40,7 @@ export default function Detect() {
       );
       return;
     }
+    warmModel();
     setFile(f);
   }
 
@@ -62,18 +56,13 @@ export default function Detect() {
     setError(null);
     setResult(null);
     try {
-      // Hold the result back so the analysis steps can play; errors still reject straight away.
-      const [res] = await Promise.all([
-        file ? api.detectFile(file) : api.detectText(text),
-        wait(MIN_ANALYSIS_MS),
-      ]);
-      setFinishing(true);
-      await wait(450);
+      const res = await (file ? api.detectFile(file) : api.detectText(text));
       setResult(res);
       history.add(res);
-      requestAnimationFrame(() =>
-        resultRef.current?.scrollIntoView({ block: "start" }),
-      );
+      requestAnimationFrame(() => {
+        resultRef.current?.scrollIntoView({ block: "start" });
+        resultRef.current?.focus({ preventScroll: true });
+      });
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -82,19 +71,18 @@ export default function Detect() {
       );
     } finally {
       setBusy(false);
-      setFinishing(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 md:py-14">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-4xl font-semibold tracking-tight">
-            Check a piece of writing
+          <h1 className="text-3xl font-bold">
+            Check writing for AI
           </h1>
           <p className="mt-1.5 text-muted">
-            Paste some writing or drop in a document.
+            Paste text or drop in a document. Sentences that read as AI get marked.
           </p>
         </div>
         <ModelStatus status={status} />
@@ -135,22 +123,16 @@ export default function Detect() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             readOnly={busy}
+            onFocus={warmModel}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
             }}
             placeholder="Paste an essay, article or email here…"
             aria-label="Text to analyse"
             className={clsx(
-              "block min-h-64 w-full resize-y bg-transparent p-5 font-serif text-[1.125rem] leading-8 outline-none transition-opacity placeholder:font-sans placeholder:text-base placeholder:text-muted sm:px-7",
+              "block min-h-64 w-full resize-y bg-transparent p-5 text-lg leading-8 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-uv placeholder:text-muted sm:px-7",
               busy && "opacity-60",
             )}
-          />
-        )}
-
-        {busy && (
-          <div
-            aria-hidden="true"
-            className="scan-sweep pointer-events-none absolute inset-0"
           />
         )}
 
@@ -180,17 +162,21 @@ export default function Detect() {
             <FileUp className="size-4" aria-hidden="true" /> Upload file
           </button>
           {busy ? (
-            <AnalysisProgress finishing={finishing} />
+            <span role="status" className="flex flex-1 items-center gap-3 text-sm text-muted">
+              <progress aria-label="Analysing" className="h-1.5 max-w-48 flex-1" />
+              Reading each sentence…
+            </span>
           ) : (
             !file && (
               <span
                 className={clsx(
-                  "text-xs tabular-nums",
+                  "text-sm tabular-nums",
                   tooLong ? "text-danger" : "text-muted",
                 )}
               >
-                {words.toLocaleString()} words, {text.length.toLocaleString()}/
-                {limits.max_chars.toLocaleString()} characters
+                {words > 0 && words < limits.min_words
+                  ? `Needs at least ${limits.min_words} words`
+                  : `${words.toLocaleString()} words, ${text.length.toLocaleString()}/${limits.max_chars.toLocaleString()} characters`}
               </span>
             )
           )}
@@ -212,6 +198,9 @@ export default function Detect() {
             key={s.label}
             type="button"
             onClick={() => {
+              const typed = text.trim() && !SAMPLES.some((x) => x.text === text);
+              if (typed && !confirm("Replace your text with the sample?")) return;
+              warmModel();
               setFile(null);
               setText(s.text);
               setError(null);
@@ -222,16 +211,7 @@ export default function Detect() {
             {s.label}
           </button>
         ))}
-        {!file && words > 0 && words < limits.min_words && (
-          <span className="ml-auto text-xs text-muted">
-            Needs at least {limits.min_words} words
-          </span>
-        )}
       </div>
-
-      {busy && (
-        <Analysing text={text} fileName={file?.name} finishing={finishing} />
-      )}
 
       {error && (
         <p
@@ -242,7 +222,7 @@ export default function Detect() {
         </p>
       )}
 
-      <div ref={resultRef} className="scroll-mt-24 pt-8">
+      <div ref={resultRef} tabIndex={-1} className="scroll-mt-20 pt-6 outline-none">
         {result && <ResultView result={result} />}
       </div>
     </div>

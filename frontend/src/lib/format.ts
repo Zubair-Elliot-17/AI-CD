@@ -12,7 +12,7 @@ export const VERDICT_COPY: Record<Verdict, { title: string; blurb: string }> = {
   },
   mixed: {
     title: "Mixed signals",
-    blurb: "Some passages read as AI and others as human. Check the highlights below.",
+    blurb: "Some passages read as AI and others as human. Check the marked sentences.",
   },
   human: {
     title: "Likely human-written",
@@ -20,7 +20,7 @@ export const VERDICT_COPY: Record<Verdict, { title: string; blurb: string }> = {
   },
 };
 
-// Blue is human and amber is AI everywhere; a mixed verdict takes neither side.
+// Blue is human and orange is AI everywhere; a mixed verdict takes neither side.
 export const VERDICT_STYLES: Record<Verdict, { text: string; badge: string }> = {
   ai: { text: "text-ai", badge: "bg-ai-wash-soft text-ai ring-ai/40" },
   mixed: { text: "text-fg", badge: "bg-unsure-wash text-fg ring-line-strong" },

@@ -1,7 +1,7 @@
 // AI Content Detector - CSC3003S Capstone Project (2025)
 // Authors: Meekaaeel Booley, Mubashir Dawood, Zubair Elliot
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,14 +27,10 @@ function json(body: unknown, status = 200) {
   );
 }
 
-// Results are held for the minimum analysis time, so tests run on fake timers and skip ahead.
 let user: ReturnType<typeof userEvent.setup>;
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  user = userEvent.setup();
 });
-afterEach(() => vi.useRealTimers());
-const skipAnalysis = () => act(() => vi.advanceTimersByTimeAsync(5000));
 
 function renderPage() {
   const router = createMemoryRouter([{ path: "/", element: <Detect /> }]);
@@ -75,9 +71,6 @@ describe("Detect page (in-browser model)", () => {
     await user.click(screen.getByRole("button", { name: "Mixed sample" }));
     await user.click(analyse);
 
-    expect(await screen.findByText("Cleaning the text…")).toBeInTheDocument();
-    expect(history.list()).toHaveLength(0);
-    await skipAnalysis();
     expect(
       await screen.findByRole("heading", { name: "Mixed signals" }),
     ).toBeInTheDocument();
@@ -149,7 +142,6 @@ describe("Detect page (FastAPI backend)", () => {
     await user.click(screen.getByRole("button", { name: "Mixed sample" }));
     await user.click(screen.getByRole("button", { name: /analyse/i }));
 
-    await skipAnalysis();
     expect(
       await screen.findByRole("heading", { name: "Mixed signals" }),
     ).toBeInTheDocument();

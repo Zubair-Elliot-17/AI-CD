@@ -6,20 +6,19 @@ import { Layout } from "./components/Layout";
 import Benchmarks from "./pages/Benchmarks";
 import Detect from "./pages/Detect";
 import History, { HistoryDetail } from "./pages/History";
-import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 
 const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: "/", element: <Home /> },
-      { path: "/detect", element: <Detect /> },
+      { path: "/", element: <Detect /> },
+      { path: "/detect", element: <Navigate to="/" replace /> },
       { path: "/benchmarks", element: <Benchmarks /> },
       { path: "/history", element: <History /> },
       { path: "/history/:id", element: <HistoryDetail /> },
       // Routes from the 2025 version, kept so old links still work.
-      { path: "/AITextDetectorPage", element: <Navigate to="/detect" replace /> },
+      { path: "/AITextDetectorPage", element: <Navigate to="/" replace /> },
       { path: "/HistoryPage", element: <Navigate to="/history" replace /> },
       { path: "*", element: <NotFound /> },
     ],

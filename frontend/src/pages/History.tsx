@@ -21,7 +21,7 @@ export default function History() {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
+          <h1 className="text-3xl font-semibold tracking-tight">
             History
           </h1>
           <p className="mt-1 text-muted">
@@ -47,7 +47,7 @@ export default function History() {
             Nothing checked yet. Each text you analyse is kept here so you can
             come back to its highlights.
           </p>
-          <Link to="/detect" className="focus-ring btn text-sm">
+          <Link to="/" className="focus-ring btn text-sm">
             Check a piece of writing
           </Link>
         </div>
@@ -62,7 +62,7 @@ export default function History() {
               >
                 <div
                   className={clsx(
-                    "w-14 shrink-0 text-center font-display text-xl font-semibold tabular-nums",
+                    "w-14 shrink-0 text-center text-xl font-semibold tabular-nums",
                     style.text,
                   )}
                 >
