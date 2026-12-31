@@ -28,6 +28,13 @@ def test_another_model_is_not_given_the_default_pin(monkeypatch):
     assert Settings().model_revision == "abc123"
 
 
+def test_the_default_pin_never_applies_to_another_model(monkeypatch):
+    """The Docker image exports the default revision, so overriding only the ID must drop it."""
+    monkeypatch.setenv("AICD_MODEL_ID", "someone/else")
+    monkeypatch.setenv("AICD_MODEL_REVISION", PINNED)
+    assert Settings().model_revision is None
+
+
 def test_an_empty_revision_means_latest(monkeypatch):
     monkeypatch.setenv("AICD_MODEL_REVISION", "")
     assert Settings().model_revision is None
@@ -36,4 +43,5 @@ def test_an_empty_revision_means_latest(monkeypatch):
 def test_the_image_bakes_in_the_same_revision():
     dockerfile = (Path(__file__).parents[1] / "Dockerfile").read_text()
     assert f"ARG AICD_MODEL_REVISION={PINNED}\n" in dockerfile
-    assert "revision=os.environ['AICD_MODEL_REVISION'] or None" in dockerfile
+    # The download resolves the revision exactly as the running app will.
+    assert "snapshot_download(s.model_id, revision=s.model_revision," in dockerfile

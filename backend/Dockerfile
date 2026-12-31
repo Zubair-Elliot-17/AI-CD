@@ -20,10 +20,12 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 # Bake the model weights into the image so cold starts don't download 500 MB.
 ARG AICD_MODEL_ID=fakespot-ai/roberta-base-ai-text-detection-v1
-# When building with another model, pass its revision too (or an empty one for latest).
+# Another model gets its latest revision unless AICD_MODEL_REVISION names one.
 ARG AICD_MODEL_REVISION=f9cdb14d1f8b105f597d80fa7b56f20c6ea0e9db
 ENV AICD_MODEL_ID=${AICD_MODEL_ID} AICD_MODEL_REVISION=${AICD_MODEL_REVISION}
-RUN python -c "import os; from huggingface_hub import snapshot_download; snapshot_download(os.environ['AICD_MODEL_ID'], revision=os.environ['AICD_MODEL_REVISION'] or None, allow_patterns=['*.json', '*.safetensors', '*.txt', 'merges.txt', 'vocab.*'])"
+# config.py decides the revision, so the baked-in one is the one loaded offline.
+COPY --chown=app app/__init__.py app/config.py ./app/
+RUN python -c "from app.config import Settings; from huggingface_hub import snapshot_download; s = Settings(); snapshot_download(s.model_id, revision=s.model_revision, allow_patterns=['*.json', '*.safetensors', '*.txt', 'merges.txt', 'vocab.*'])"
 
 COPY --chown=app app ./app
 

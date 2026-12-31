@@ -34,7 +34,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _pin_only_the_default_model(self):
-        if "model_revision" not in self.model_fields_set and self.model_id != MODEL_ID:
+        if self.model_id != MODEL_ID and self.model_revision == MODEL_REVISION:
             self.model_revision = None
         self.model_revision = self.model_revision or None
         return self
