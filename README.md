@@ -73,13 +73,13 @@ Both versions were scored on the same **2,474 texts** that neither was trained o
 | AI caught when 1% of human text is flagged¹ | 22% | 38% | **38%** |
 | AUROC, zero-width-space attack | 0.903 [0.887–0.916] | 0.755 [0.733–0.777] | **0.923** [0.911–0.935] |
 | AUROC, look-alike letter attack | 0.835 [0.815–0.854] | 0.596 [0.571–0.621] | **0.923** [0.911–0.935] |
-| Human texts flagged as AI | 14% [12–16]² | 10% [8–12]² | **4.5%** [3.4–5.9]³ |
+| Human texts flagged as AI² | 14% [12–16] | 10% [8–12] | **10%** [8–12]³ |
 
 Brackets are 95% confidence intervals: bootstrap for AUROC, Wilson for rates ([`eval/ci.py`](backend/eval/ci.py) prints the rate intervals). The AUROC rows are the full-precision model.
 
 1. Read off each model's ROC curve, so there is no interval for it here.
-2. Classifier level: a document score of 0.95 or more. On this measure the rebuild also scores **10%** [8–12], and that is the like-for-like comparison with 2025. The 0.95 cut-off was not tuned for ELECTRA; AUROC is the fairer way to compare the two models.
-3. What the live site shows: the verdict from the 8-bit model with its own cut-offs, where unsure texts are called "mixed". The 2025 app had no equivalent, so don't read 14% → 4.5% as a like-for-like drop.
+2. Classifier level: a document score of 0.95 or more, so the three columns compare like with like. The 0.95 cut-off was not tuned for ELECTRA; AUROC is the fairer way to compare the two models.
+3. The live site does better than this: **4.5%** [3.4–5.9] of human texts get an AI verdict, using the 8-bit model with its own cut-offs, where unsure texts are called "mixed". The 2025 app had no equivalent, so don't read 14% → 4.5% as a like-for-like drop.
 
 **The browser model.** The live site runs an 8-bit quantized copy of the model so it downloads 125 MB instead of 500 MB. Quantizing nudges scores up a little, so it gets its own verdict cut-offs, tuned the same way on the calibration set (`python -m eval.calibrate --onnx DIR`, [`calibration_q8.json`](backend/eval/calibration_q8.json)). [`eval/onnx_check.py`](backend/eval/onnx_check.py) re-scores the test set with it ([`onnx.json`](backend/eval/onnx.json)):
 
@@ -295,7 +295,7 @@ The frontend reads `VITE_API_URL` at build time. Leave it unset to run the model
 | `POST` | `/api/detect` | `{"text": "..."}` | Analyse text |
 | `POST` | `/api/detect/file` | multipart `file` | Analyse a PDF / DOCX / TXT / MD |
 
-Limits: at least 10 words and at most `AICD_MAX_CHARS` characters (400); a `text` field over 200,000 characters (422); files over 1 MB or request bodies over 1.5 MB (413); DOCX files that unzip to more than 20 MB (400). The rate limit keys on the last `X-Forwarded-For` entry, which assumes one proxy in front of the API.
+Limits: at least 10 words and at most `AICD_MAX_CHARS` characters (400); a `text` field over 200,000 characters (422); files over 1 MB or request bodies over 1.5 MB (413); DOCX files that unzip to more than 20 MB, or more than 5 MB of XML (400); PDFs over 200 pages, with more than 5 MB of page content, or that take over 10 seconds to read (400). The rate limit keys on the last `X-Forwarded-For` entry, which assumes one proxy in front of the API.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/detect \
@@ -309,7 +309,7 @@ Every pull request, and every push to `main`, runs [`.github/workflows/ci.yml`](
 
 | Job | Step | What it catches |
 |---|---|---|
-| `backend` | `uv sync --frozen` | Installs exactly the versions in `uv.lock`, and fails if the lockfile is out of date, so CI and local runs use identical dependencies. |
+| `backend` | `uv sync --locked` | Installs exactly the versions in `uv.lock`, and fails if the lockfile is out of date, so CI and local runs use identical dependencies. |
 | | `ruff check` | Lint errors such as unused imports, undefined names and likely bugs. |
 | | `ruff format --check` | Code that isn't formatted, so style never comes up in review. |
 | | `pytest` | The API routes and limits, file parsing, rate limiting, sentence splitting, verdict logic, the evasion defence, and that the shipped cut-offs match the calibration results. |
