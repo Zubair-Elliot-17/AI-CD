@@ -5,7 +5,6 @@
 
 import io
 import re
-import time
 import zipfile
 from pathlib import PurePath
 
@@ -22,7 +21,6 @@ MAX_DOCX_XML_BYTES = 5_000_000  # parsed into a tree, which costs far more than 
 _XML_STARTS = (b"<", b" ", b"\t", b"\r", b"\n", b"\0", b"\xef\xbb\xbf", b"\xfe\xff", b"\xff\xfe")
 MAX_PDF_PAGES = 200
 MAX_PDF_CONTENT_BYTES = 5_000_000  # decoded page content, all pages together
-PDF_SECONDS = 10.0
 _SENTENCE_END = re.compile("[.!?:][\"'\u201d\u2019\u00bb)\\]}]*$")
 
 
@@ -55,12 +53,6 @@ def _pdf_text(data: bytes, max_chars: int) -> str:
     if len(reader_pages) > MAX_PDF_PAGES:
         raise FileError(f"That PDF is too long to read. The limit is {MAX_PDF_PAGES} pages.")
     too_complex = "That PDF is too complex to read. Paste the text instead."
-    deadline = time.monotonic() + PDF_SECONDS
-
-    def check_time(*_):
-        if time.monotonic() > deadline:
-            raise FileError(too_complex)
-
     pages, length, decoded = [], 0, 0
     for page in reader_pages:
         contents = page.get_contents()
@@ -68,13 +60,7 @@ def _pdf_text(data: bytes, max_chars: int) -> str:
             decoded += len(contents.get_data())
             if decoded > MAX_PDF_CONTENT_BYTES:
                 raise FileError(too_complex)
-        # shortcut: form XObjects escape the byte cap and are only timed, between operators,
-        # so one huge form can overrun PDF_SECONDS; run extraction in a killable process if abused.
-        text = page.extract_text(
-            visitor_operand_before=check_time, visitor_operand_after=check_time
-        )
-        check_time()
-        pages.append(_trim_lines(text or ""))
+        pages.append(_trim_lines(page.extract_text() or ""))
         # Measured as the length check will see it, so invisible characters don't count.
         length += len(normalize(pages[-1])[0].strip())
         if length > max_chars:

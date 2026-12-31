@@ -14,7 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.analysis import analyse
 from app.config import Settings, get_settings
 from app.detector import Detector, TransformerDetector
-from app.files import SUPPORTED_EXTENSIONS, FileError, extract_text
+from app.files import SUPPORTED_EXTENSIONS, FileError
+from app.isolate import Busy, extract_isolated
 from app.limits import BodyLimit
 from app.normalize import normalize
 from app.ratelimit import RateLimiter
@@ -142,9 +143,11 @@ def create_app(settings: Settings | None = None, detector: Detector | None = Non
             raise HTTPException(413, f"File is too large. The limit is {limit_kb} KB.")
         filename = file.filename or "upload.txt"
         try:
-            text = extract_text(filename, data, settings.max_chars)
+            text = extract_isolated(filename, data, settings.max_chars)
         except FileError as exc:
             raise HTTPException(400, str(exc)) from exc
+        except Busy as exc:
+            raise HTTPException(503, str(exc)) from exc
         if not text:
             raise HTTPException(400, "No readable text found in that file.")
         return run_detection(text, detector, "file", filename)

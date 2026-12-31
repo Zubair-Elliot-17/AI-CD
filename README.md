@@ -209,6 +209,7 @@ backend/          FastAPI service
     detector.py   Hugging Face model wrapper (swappable via a Protocol)
     normalize.py  evasion defence: invisible characters and look-alike letters
     files.py      PDF / DOCX / TXT extraction
+    isolate.py    runs PDF / DOCX parsing in a killable child process
     limits.py     request body size cap
     ratelimit.py  per-client sliding window
   eval/           benchmark: dataset builder, attacks, runner, threshold calibration
@@ -295,7 +296,7 @@ The frontend reads `VITE_API_URL` at build time. Leave it unset to run the model
 | `POST` | `/api/detect` | `{"text": "..."}` | Analyse text |
 | `POST` | `/api/detect/file` | multipart `file` | Analyse a PDF / DOCX / TXT / MD |
 
-Limits: at least 10 words and at most `AICD_MAX_CHARS` characters (400); a `text` field over 200,000 characters (422); files over 1 MB or request bodies over 1.5 MB (413); DOCX files that unzip to more than 20 MB, or more than 5 MB of XML (400); PDFs over 200 pages, with more than 5 MB of page content, or that take over 10 seconds to read (400). The rate limit keys on the last `X-Forwarded-For` entry, which assumes one proxy in front of the API.
+Limits: at least 10 words and at most `AICD_MAX_CHARS` characters (400); a `text` field over 200,000 characters (422); files over 1 MB or request bodies over 1.5 MB (413); DOCX files that unzip to more than 20 MB, or more than 5 MB of XML (400); PDFs over 200 pages or with more than 5 MB of page content (400). PDF and DOCX files are parsed in a child process that is killed after 15 seconds (400) and, on Linux, capped at about 1 GB of extra memory; two are read at a time, and further uploads get 503 after waiting 5 seconds. The rate limit keys on the last `X-Forwarded-For` entry, which assumes one proxy in front of the API.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/detect \

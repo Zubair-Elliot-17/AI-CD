@@ -8,9 +8,9 @@ import zipfile
 import docx
 import pytest
 from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+from pypdf.generic import DecodedStreamObject, NameObject
 
-from app import files
+from app import files, main
 from app.limits import BodyLimit
 
 
@@ -79,11 +79,10 @@ def test_body_limit_replays_chunks_in_order():
     assert seen == [{"type": "http.request", "body": b"abcd", "more_body": False}]
 
 
-def test_rejects_docx_that_unzips_too_large(client, monkeypatch):
+def test_rejects_docx_that_unzips_too_large(monkeypatch):
     monkeypatch.setattr(files, "MAX_DOCX_BYTES", 100_000)
-    res = upload(client, "bomb.docx", make_docx("a " * 100_000))
-    assert res.status_code == 400
-    assert "too large" in res.json()["detail"]
+    with pytest.raises(files.FileError, match="too large"):
+        files.extract_text("bomb.docx", make_docx("a " * 100_000), 50_000)
 
 
 def test_docx_size_check_ignores_lying_headers(monkeypatch):
@@ -115,7 +114,7 @@ class FakePage:
     def get_contents(self):
         return None
 
-    def extract_text(self, **visitors):
+    def extract_text(self):
         self.read.append(1)
         return self.text
 
@@ -133,6 +132,8 @@ def fake_reader(monkeypatch, page_text, pages):
 
 def test_pdf_extraction_stops_once_too_long(client, settings, monkeypatch):
     read = fake_reader(monkeypatch, "word " * 2_000, pages=100)
+    # In-process: the child that normally parses PDFs can't see the fake reader.
+    monkeypatch.setattr(main, "extract_isolated", files.extract_text)
     res = upload(client, "long.pdf", b"%PDF")
     assert res.status_code == 400
     assert res.json()["detail"] == f"Text must be under {settings.max_chars:,} characters."
@@ -165,18 +166,13 @@ def stream(data, **entries):
     return obj
 
 
-def make_pdf(pages=1, content=None, form=None):
-    """A real PDF: every page runs `content`, which may draw `form` as /F."""
+def make_pdf(pages=1, content=None):
+    """A real PDF: every page runs `content`."""
     writer = PdfWriter()
     for _ in range(pages):
         page = writer.add_blank_page(100, 100)
         if content is not None:
             page[NameObject("/Contents")] = writer._add_object(stream(content))
-        if form is not None:
-            resources = DictionaryObject({NameObject("/Font"): DictionaryObject()})
-            xform = stream(form, Subtype=NameObject("/Form"), Resources=resources)
-            forms = DictionaryObject({NameObject("/F"): writer._add_object(xform)})
-            page[NameObject("/Resources")] = DictionaryObject({NameObject("/XObject"): forms})
     buf = io.BytesIO()
     writer.write(buf)
     return buf.getvalue()
@@ -194,17 +190,6 @@ def test_rejects_a_pdf_with_too_much_page_content(monkeypatch):
     files.extract_text("ok.pdf", make_pdf(content=b"0 0 m " * 100), 1_000)
     with pytest.raises(files.FileError, match="too complex"):
         files.extract_text("big.pdf", make_pdf(pages=2, content=b"0 0 m " * 100), 1_000)
-
-
-@pytest.mark.parametrize("content", [b"/F Do", b"/F Do 0 0 m"])
-def test_pdf_time_budget_reaches_into_form_xobjects(monkeypatch, caplog, content):
-    """pypdf swallows errors raised inside a form, so the next check out has to raise again."""
-    clock = iter([0.0, 0.0])  # the start, then the check before Do; after that time is up
-    monkeypatch.setattr(files.time, "monotonic", lambda: next(clock, 100.0))
-    data = make_pdf(content=content, form=b"BT (x) Tj ET")
-    with pytest.raises(files.FileError, match="too complex"):
-        files.extract_text("forms.pdf", data, 1_000)
-    assert "Impossible to decode XFormObject" in caplog.text  # it was raised inside the form
 
 
 def add_part(data, name, content):
