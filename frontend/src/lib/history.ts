@@ -25,8 +25,26 @@ function read(): HistoryEntry[] {
   return cache;
 }
 
+/** Re-read before changing, so this tab doesn't undo what another one saved. */
+function fresh() {
+  try {
+    localStorage.getItem(KEY);
+    cache = null;
+  } catch {
+    /* storage blocked: memory is the only copy */
+  }
+  return read();
+}
+
 function write(entries: HistoryEntry[]) {
   cache = entries;
+  if (!entries.length) {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      /* storage blocked */
+    }
+  }
   // Drop the oldest entries until it fits in the storage quota.
   for (let list = entries; list.length; list = list.slice(0, -1)) {
     try {
@@ -44,10 +62,10 @@ export const history = {
   get: (id: string) => read().find((e) => e.id === id),
   add(result: DetectResult) {
     const entry = { ...result, created_at: new Date().toISOString() };
-    write([entry, ...read().filter((e) => e.id !== result.id)].slice(0, MAX_ENTRIES));
+    write([entry, ...fresh().filter((e) => e.id !== result.id)].slice(0, MAX_ENTRIES));
   },
   remove(id: string) {
-    write(read().filter((e) => e.id !== id));
+    write(fresh().filter((e) => e.id !== id));
   },
   clear() {
     write([]);
