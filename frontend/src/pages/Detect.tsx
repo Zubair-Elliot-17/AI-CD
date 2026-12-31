@@ -4,6 +4,7 @@
 import clsx from "clsx";
 import { FileUp, X } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
+import { Link } from "react-router";
 import { ResultView } from "../components/ResultView";
 import { ModelStatus } from "../components/ModelStatus";
 import { api, ApiError, type DetectResult } from "../lib/api";
@@ -30,6 +31,11 @@ export default function Detect() {
   const tooLong = text.length > limits.max_chars;
   const canSubmit =
     !busy && (file !== null || (words >= limits.min_words && !tooLong));
+  const loading =
+    status.state === "downloading" && status.total > 0
+      ? `Loading the model: ${Math.round(status.loaded / 1e6)} of ${Math.round(status.total / 1e6)} MB`
+      : null;
+  const scored = status.state === "ready" ? status.scored : undefined;
 
   function attach(f: File | undefined) {
     if (!f || busy) return;
@@ -101,7 +107,7 @@ export default function Detect() {
         onDrop={onDrop}
       >
         {file ? (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div id="checker" tabIndex={-1} className="focus-ring flex min-h-64 scroll-mt-20 flex-col items-center justify-center gap-3 p-6 text-center">
             <FileUp className="size-10 text-muted" aria-hidden="true" />
             <div>
               <p className="font-medium">{file.name}</p>
@@ -120,6 +126,7 @@ export default function Detect() {
           </div>
         ) : (
           <textarea
+            id="checker"
             value={text}
             onChange={(e) => setText(e.target.value)}
             readOnly={busy}
@@ -130,7 +137,7 @@ export default function Detect() {
             placeholder="Paste an essay, article or email here…"
             aria-label="Text to analyse"
             className={clsx(
-              "block min-h-64 w-full resize-y bg-transparent p-5 text-lg leading-8 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-uv placeholder:text-muted sm:px-7",
+              "block min-h-64 w-full scroll-mt-20 resize-y bg-transparent p-5 text-lg leading-8 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-uv placeholder:text-muted sm:px-7",
               busy && "opacity-60",
             )}
           />
@@ -162,23 +169,33 @@ export default function Detect() {
             <FileUp className="size-4" aria-hidden="true" /> Upload file
           </button>
           {busy ? (
-            <span role="status" className="flex flex-1 items-center gap-3 text-sm text-muted">
-              <progress aria-label="Analysing" className="h-1.5 max-w-48 flex-1" />
-              {status.state === "downloading" ? "Loading the model…" : "Reading each sentence…"}
+            <span className="flex min-w-0 flex-1 items-center gap-3 text-sm text-muted">
+              <progress
+                aria-label="Analysing"
+                className="h-1.5 max-w-48 flex-1"
+                value={scored?.done}
+                max={scored?.total}
+              />
+              {loading ?? <span role="status">{status.state === "downloading" ? "Loading the model…" : "Reading each sentence…"}</span>}
             </span>
           ) : (
-            !file && (
-              <span
-                className={clsx(
-                  "text-sm tabular-nums",
-                  tooLong ? "text-danger" : "text-muted",
-                )}
-              >
-                {words > 0 && words < limits.min_words
-                  ? `Needs at least ${limits.min_words} words`
-                  : `${words.toLocaleString()} words, ${text.length.toLocaleString()}/${limits.max_chars.toLocaleString()} characters`}
-              </span>
-            )
+            <>
+              {!file && (
+                <span
+                  className={clsx(
+                    "text-sm tabular-nums",
+                    tooLong ? "text-danger" : "text-muted",
+                  )}
+                >
+                  {tooLong
+                    ? `Over the ${limits.max_chars.toLocaleString()} character limit (${text.length.toLocaleString()})`
+                    : words > 0 && words < limits.min_words
+                      ? `Needs at least ${limits.min_words} words`
+                      : `${words.toLocaleString()} words, ${text.length.toLocaleString()}/${limits.max_chars.toLocaleString()} characters`}
+                </span>
+              )}
+              {loading && <span className="text-sm text-muted">{loading}</span>}
+            </>
           )}
           <button
             type="button"
@@ -212,6 +229,14 @@ export default function Detect() {
           </button>
         ))}
       </div>
+
+      <p className="mt-3 text-sm text-muted">
+        Checked text is saved in this browser's{" "}
+        <Link to="/history" className="focus-ring rounded underline">
+          History
+        </Link>
+        .
+      </p>
 
       {error && (
         <p

@@ -20,3 +20,22 @@ describe("ResultView", () => {
     expect(screen.queryByText("Possible evasion attempt")).not.toBeInTheDocument();
   });
 });
+
+describe("mixed verdicts", () => {
+  const sentence = (p: number) => ({ start: 0, end: 0, text: "", ai_probability: p });
+  const mixed = { ...result, verdict: "mixed" as const, ai_probability: 0.81 };
+
+  it("shows the AI score as unsure when the document score caused it", () => {
+    render(<ResultView result={{ ...mixed, ai_sentence_share: 0, sentences: [sentence(0.6), sentence(0.7)] }} />);
+    expect(screen.getByRole("heading", { name: "Unsure" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "81% AI score" })).toBeInTheDocument();
+    expect(screen.queryByText(/of the text reads as AI|Check the marked/)).not.toBeInTheDocument();
+  });
+
+  it("shows the AI-leaning share when the sentences are split", () => {
+    const sentences = Array.from({ length: 8 }, (_, i) => sentence(i < 4 ? 0.999 : 0.01));
+    render(<ResultView result={{ ...mixed, ai_sentence_share: 0.5, sentences }} />);
+    expect(screen.getByRole("heading", { name: "Mixed signals" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "50% of the text reads as AI" })).toBeInTheDocument();
+  });
+});

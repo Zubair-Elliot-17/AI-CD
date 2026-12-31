@@ -1,7 +1,7 @@
 // AI Content Detector - CSC3003S Capstone Project (2025)
 // Authors: Meekaaeel Booley, Mubashir Dawood, Zubair Elliot
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +40,7 @@ function renderPage() {
 const engine = vi.hoisted(() => ({
   detectText: vi.fn(),
   detectFile: vi.fn(),
-  status: { state: "ready" },
+  status: { state: "ready" } as import("../lib/engine").EngineStatus,
   load: vi.fn(),
 }));
 
@@ -50,7 +50,13 @@ vi.mock("../lib/engine", async (original) => {
     ...actual,
     detectText: engine.detectText,
     detectFile: engine.detectFile,
-    engine: { status: engine.status, load: engine.load, subscribe: () => () => {} },
+    engine: {
+      get status() {
+        return engine.status;
+      },
+      load: engine.load,
+      subscribe: () => () => {},
+    },
   };
 });
 
@@ -59,7 +65,41 @@ describe("Detect page (in-browser model)", () => {
     history._reset();
     Element.prototype.scrollIntoView = vi.fn();
   });
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    engine.status = { state: "ready" };
+  });
+
+  it("shows the loading progress next to the button", () => {
+    engine.status = { state: "loading", loaded: 25e6, total: 125e6 };
+    renderPage();
+    // Once by the status line, once by the button.
+    expect(screen.getAllByText("Loading the model: 25 of 125 MB")).toHaveLength(2);
+  });
+
+  it("drives the progress bar with scored batches", async () => {
+    engine.status = { state: "ready", scored: { done: 8, total: 20 } };
+    engine.detectText.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "AI sample" }));
+    await user.click(screen.getByRole("button", { name: /analyse/i }));
+    const bar = screen.getByRole("progressbar", { name: "Analysing" });
+    expect(bar).toHaveAttribute("value", "8");
+    expect(bar).toHaveAttribute("max", "20");
+  });
+
+  it("says when the text is over the character limit", () => {
+    renderPage();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "word ".repeat(10_001) } });
+    expect(screen.getByText(/^Over the 50\D?000 character limit/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /analyse/i })).toBeDisabled();
+  });
+
+  it("says that checked text is kept in History", () => {
+    renderPage();
+    expect(screen.getByText(/saved in this browser's/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute("href", "/history");
+  });
 
   it("analyses pasted text locally, shows the verdict and saves to history", async () => {
     engine.detectText.mockResolvedValue(result);
@@ -73,7 +113,7 @@ describe("Detect page (in-browser model)", () => {
     await user.click(analyse);
 
     expect(
-      await screen.findByRole("heading", { name: "Mixed signals" }),
+      await screen.findByRole("heading", { name: "Unsure" }),
     ).toBeInTheDocument();
     expect(history.list()[0].id).toBe(result.id);
     expect(engine.detectText.mock.calls[0][0]).toContain("bike");
@@ -162,7 +202,7 @@ describe("Detect page (FastAPI backend)", () => {
     await user.click(screen.getByRole("button", { name: /analyse/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Mixed signals" }),
+      await screen.findByRole("heading", { name: "Unsure" }),
     ).toBeInTheDocument();
     const [, init] = fetchMock.mock.calls.find(
       ([url]) => url === "http://api.test/api/detect",

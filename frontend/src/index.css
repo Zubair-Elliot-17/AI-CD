@@ -106,17 +106,12 @@
   @apply inline-flex items-center justify-center gap-2 rounded-md bg-uv px-5 py-2.5 font-semibold text-on-uv transition-[transform,opacity] duration-150 ease-out hover:opacity-85 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:opacity-45 disabled:active:scale-100;
 }
 
-@utility btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-md border border-line-strong px-5 py-2.5 font-semibold transition-[transform,background-color,border-color] duration-150 ease-out hover:border-fg/50 hover:bg-fg/5 active:scale-[0.97];
-}
-
 @utility focus-ring {
   @apply outline-none focus-visible:ring-2 focus-visible:ring-uv focus-visible:ring-offset-2 focus-visible:ring-offset-bg;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn:active,
-  .btn-ghost:active,
   [class*="active:scale-"]:active {
     transform: none;
   }

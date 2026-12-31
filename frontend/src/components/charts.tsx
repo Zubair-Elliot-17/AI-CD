@@ -74,10 +74,21 @@ export function Legend({
   );
 }
 
+/** Lets keyboard users scroll a wide table. */
+export function ScrollRegion({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="region" aria-label={label} tabIndex={0} className="focus-ring overflow-x-auto rounded">
+      {children}
+    </div>
+  );
+}
+
 export function TableView({
+  label,
   head,
   rows,
 }: {
+  label: string;
   head: string[];
   rows: ReactNode[][];
 }) {
@@ -86,7 +97,8 @@ export function TableView({
       <summary className="focus-ring w-fit cursor-pointer rounded text-xs font-medium text-muted hover:text-fg">
         Show as table
       </summary>
-      <div className="mt-2 overflow-x-auto">
+      <div className="mt-2">
+        <ScrollRegion label={label}>
         <table className="w-full text-left tabular-nums">
           <thead className="text-xs text-muted">
             <tr>
@@ -109,12 +121,13 @@ export function TableView({
             ))}
           </tbody>
         </table>
+        </ScrollRegion>
       </div>
     </details>
   );
 }
 
-const AXIS = "fill-muted text-[11px]";
+const AXIS = "fill-muted text-xs";
 const GRID = "stroke-line";
 
 export interface LineSeries {
@@ -386,7 +399,7 @@ export function BarChart({
                         x={sx(v.value) + 6}
                         y={y + bar / 2}
                         dy="0.32em"
-                        className="fill-fg text-[11px] font-medium tabular-nums"
+                        className="fill-fg text-xs font-medium tabular-nums"
                       >
                         {valueLabel(v.value)}
                       </text>

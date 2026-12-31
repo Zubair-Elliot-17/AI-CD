@@ -9,6 +9,7 @@ import {
   Legend,
   RocChart,
   TableView,
+  ScrollRegion,
 } from "../components/charts";
 import { REPO_URL } from "../components/Layout";
 import {
@@ -221,6 +222,7 @@ export default function Benchmarks() {
             />
           </div>
           <TableView
+            label="AUROC by condition table"
             head={["AUROC", ...SYSTEMS.map((k) => SYSTEM_SHORT[k])]}
             rows={CONDITIONS.map((c) => [
               CONDITION_LABEL[c],
@@ -248,6 +250,7 @@ export default function Benchmarks() {
               }))}
             />
             <TableView
+              label="Detection rate by model table"
               head={[
                 "Model",
                 "Texts",
@@ -290,6 +293,7 @@ export default function Benchmarks() {
               ))}
             </div>
             <TableView
+              label="Score distribution table"
               head={["AI score", "Human", "AI"]}
               rows={now.histogram.human.map((h, i) => [
                 `${pct(now.histogram.edges[i])}–${pct(now.histogram.edges[i + 1])}`,
@@ -331,6 +335,7 @@ export default function Benchmarks() {
             some of these "human" texts may not be. We report them anyway.
           </p>
           <TableView
+            label="Human writing flagged by source table"
             head={[
               "Source",
               "Texts",
@@ -359,7 +364,7 @@ export default function Benchmarks() {
               </>
             }
           >
-            <div className="overflow-x-auto">
+            <ScrollRegion label="Verdicts by actual author table">
               <table className="w-full min-w-[520px] text-left text-sm tabular-nums">
                 <thead className="text-xs text-muted">
                   <tr>
@@ -405,7 +410,7 @@ export default function Benchmarks() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
             <p className="mt-3 text-xs text-muted">
               Before calibration the sentence-level check was too eager and
               called most human writing mixed. Raising the cut-offs to match how
@@ -428,7 +433,7 @@ export default function Benchmarks() {
             </>
           }
         >
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Full precision and 8-bit model table">
             <table className="w-full min-w-[520px] text-left text-sm tabular-nums">
               <thead className="text-xs text-muted">
                 <tr>
@@ -459,7 +464,7 @@ export default function Benchmarks() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
           <p className="mt-3 text-xs text-muted">
             AUROC is {onnx.onnx_q8.clean.auroc.toFixed(3)} for the 8-bit model
             and {onnx.pytorch.clean.auroc.toFixed(3)} at full precision, so it

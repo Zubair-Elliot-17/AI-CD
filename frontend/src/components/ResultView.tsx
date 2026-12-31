@@ -6,8 +6,9 @@ import { FileText, Info, ShieldAlert, Type } from "lucide-react";
 import type { DetectResult } from "../lib/api";
 import {
   headlineScore,
+  isSplit,
   pct,
-  VERDICT_COPY,
+  verdictCopy,
   VERDICT_STYLES,
 } from "../lib/format";
 import { HighlightedText } from "./HighlightedText";
@@ -63,13 +64,13 @@ function TamperingNotice({
 }
 
 export function ResultView({ result }: { result: DetectResult }) {
-  const copy = VERDICT_COPY[result.verdict];
+  const copy = verdictCopy(result);
   const style = VERDICT_STYLES[result.verdict];
   const scored = result.sentences.filter(
     (s) => s.ai_probability !== null,
   ).length;
   const modelName = result.model.split("/").pop();
-  const mixed = result.verdict === "mixed";
+  const split = isSplit(result);
 
   const tampering = result.tampering;
 
@@ -92,10 +93,10 @@ export function ResultView({ result }: { result: DetectResult }) {
             </h2>
             <p className="mt-1 text-muted">{copy.blurb}</p>
           </div>
-          {/* A mixed document's overall score is misleading, so show how much of it reads as AI. */}
+          {/* A split document's overall score is misleading, so show how much of it reads as AI. */}
           <Score
             value={headlineScore(result)}
-            label={mixed ? "of the text reads as AI" : "AI score"}
+            label={split ? "of the text reads as AI" : "AI score"}
           />
           <p className="flex items-center gap-1.5 border-t border-line pt-3 text-sm text-muted">
             {result.source === "file" ? (
