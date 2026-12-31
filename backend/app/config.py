@@ -3,7 +3,11 @@
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MODEL_ID = "fakespot-ai/roberta-base-ai-text-detection-v1"
+MODEL_REVISION = "f9cdb14d1f8b105f597d80fa7b56f20c6ea0e9db"
 
 
 class Settings(BaseSettings):
@@ -11,8 +15,8 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="AICD_", env_file=".env", extra="ignore")
 
-    model_id: str = "fakespot-ai/roberta-base-ai-text-detection-v1"
-    model_revision: str | None = None
+    model_id: str = MODEL_ID
+    model_revision: str | None = MODEL_REVISION
     batch_size: int = 16
 
     cors_origins: list[str] = [
@@ -27,6 +31,13 @@ class Settings(BaseSettings):
     max_file_bytes: int = 1_000_000
 
     rate_limit_per_minute: int = 30
+
+    @model_validator(mode="after")
+    def _pin_only_the_default_model(self):
+        if self.model_id != MODEL_ID and self.model_revision == MODEL_REVISION:
+            self.model_revision = None
+        self.model_revision = self.model_revision or None
+        return self
 
 
 @lru_cache

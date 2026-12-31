@@ -14,7 +14,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.analysis import analyse
 from app.config import Settings, get_settings
 from app.detector import Detector, TransformerDetector
-from app.files import SUPPORTED_EXTENSIONS, FileError, extract_text
+from app.files import SUPPORTED_EXTENSIONS, FileError
+from app.isolate import Busy, extract_isolated
+from app.limits import BodyLimit
 from app.normalize import normalize
 from app.ratelimit import RateLimiter
 from app.schemas import (
@@ -51,6 +53,8 @@ def create_app(settings: Settings | None = None, detector: Detector | None = Non
         responses={400: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
     )
     app.state.detector = detector
+    # Room for a full-size upload or a fully \u-escaped text, plus overhead. CORS wraps it.
+    app.add_middleware(BodyLimit, max_bytes=settings.max_file_bytes + 500_000)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -60,8 +64,9 @@ def create_app(settings: Settings | None = None, detector: Detector | None = Non
     )
 
     def rate_limit(request: Request) -> None:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        client = forwarded.split(",")[0].strip() or (request.client.host if request.client else "")
+        # Only the last hop is added by our proxy; anything before it is client-supplied.
+        forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
+        client = forwarded.split(",")[-1].strip() or (request.client.host if request.client else "")
         if not limiter.allow(client):
             raise HTTPException(429, "Too many requests. Try again in a minute.")
 
@@ -138,9 +143,11 @@ def create_app(settings: Settings | None = None, detector: Detector | None = Non
             raise HTTPException(413, f"File is too large. The limit is {limit_kb} KB.")
         filename = file.filename or "upload.txt"
         try:
-            text = extract_text(filename, data)
+            text = extract_isolated(filename, data, settings.max_chars)
         except FileError as exc:
             raise HTTPException(400, str(exc)) from exc
+        except Busy as exc:
+            raise HTTPException(503, str(exc)) from exc
         if not text:
             raise HTTPException(400, "No readable text found in that file.")
         return run_detection(text, detector, "file", filename)

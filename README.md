@@ -30,11 +30,11 @@ A short screen recording of the live site: load a mixed sample, watch it analyse
 
 Schools and employers already use AI detectors to decide whether someone cheated. When a detector is wrong, a real person gets accused of something they didn't do, and most tools publish no evidence of how often that happens. This project treats that as the main engineering problem, not an afterthought.
 
-- **It is measured, not asserted.** Every claim in this README comes from a reproducible benchmark of 2,474 texts that the model never saw in training, from 11 different LLMs plus human writers in the same domains. The scripts and raw numbers are in [`backend/eval/`](backend/eval).
+- **It is measured, not asserted.** The accuracy figures come from a reproducible benchmark of 2,474 texts that the model never saw in training, from 11 different LLMs plus human writers in the same domains. The scripts and raw numbers are in [`backend/eval/`](backend/eval).
 - **The measurements changed the product.** The benchmark exposed three real problems: a trivial character-swap attack that made the detector no better than a coin flip, verdict logic that called 63% of genuine human writing "mixed", and a persuasive-essay domain where 39% of human texts get flagged. The first two were fixed, and the third is published as a known limitation.
-- **False accusations are the metric that matters most.** Verdict cut-offs are chosen to keep human writing called "AI" under 5% on a separate calibration set, and when unsure the app says "mixed" instead of guessing. On held-out data the live site calls 4.5% of human texts AI.
+- **False accusations are the metric that matters most.** Verdict cut-offs are chosen to keep human writing called "AI" under 5% on a separate calibration set, and when unsure the app says "mixed" instead of guessing. On held-out data the live site calls 4.5% of human texts AI (95% interval 3.4% to 5.9%).
 - **It costs nothing to run and keeps text private.** The model runs inside the visitor's browser, so there is no server bill, no cold start, and the text being checked is never uploaded.
-- **It is built like production software.** Typed Python and TypeScript, 60 automated tests, a test that keeps the Python and TypeScript pipelines identical, CI on every pull request, a protected `main` branch, and automatic deploys.
+- **It is built like production software.** Typed Python and TypeScript, automated tests, a test that keeps the Python and TypeScript pipelines identical, CI on every pull request, a protected `main` branch, and automatic deploys.
 
 **Skills shown:** applied NLP (transformer inference, evaluation with AUROC and bootstrap confidence intervals, threshold calibration), adversarial robustness, model optimisation (ONNX export, 8-bit quantization), browser engineering (Web Workers, WebAssembly, cross-origin isolation), full-stack TypeScript/React and Python/FastAPI, and CI/CD.
 
@@ -69,32 +69,63 @@ Both versions were scored on the same **2,474 texts** that neither was trained o
 
 | | 2025 capstone (ELECTRA) | 2026 model, no defence | **2026 rebuild** |
 |---|---|---|---|
-| AUROC, clean text | 0.902 | 0.923 | **0.923** |
-| AI caught when 1% of human text is flagged | 22% | 38% | **38%** |
-| AUROC, zero-width-space attack | 0.903 | 0.755 | **0.923** |
-| AUROC, look-alike letter attack | 0.835 | 0.596 | **0.923** |
-| Human texts flagged as AI | 14% | 10% | **10%** |
+| AUROC, clean text | 0.902 [0.886–0.916] | 0.923 [0.911–0.935] | **0.923** [0.911–0.935] |
+| AI caught when 1% of human text is flagged¹ | 22% | 38% | **38%** |
+| AUROC, zero-width-space attack | 0.903 [0.887–0.916] | 0.755 [0.733–0.777] | **0.923** [0.911–0.935] |
+| AUROC, look-alike letter attack | 0.835 [0.815–0.854] | 0.596 [0.571–0.621] | **0.923** [0.911–0.935] |
+| Human texts flagged as AI² | 14% [12–16] | 10% [8–12] | **10%** [8–12]³ |
+
+Brackets are 95% confidence intervals: bootstrap for AUROC, Wilson for rates ([`eval/ci.py`](backend/eval/ci.py) prints the rate intervals). The AUROC rows are the full-precision model.
+
+1. Read off each model's ROC curve, so there is no interval for it here.
+2. Classifier level: a document score of 0.95 or more, so the three columns compare like with like. The 0.95 cut-off was not tuned for ELECTRA; AUROC is the fairer way to compare the two models.
+3. The live site does better than this: **4.5%** [3.4–5.9] of human texts get an AI verdict, using the 8-bit model with its own cut-offs, where unsure texts are called "mixed". The 2025 app had no equivalent, so don't read 14% → 4.5% as a like-for-like drop.
 
 **The browser model.** The live site runs an 8-bit quantized copy of the model so it downloads 125 MB instead of 500 MB. Quantizing nudges scores up a little, so it gets its own verdict cut-offs, tuned the same way on the calibration set (`python -m eval.calibrate --onnx DIR`, [`calibration_q8.json`](backend/eval/calibration_q8.json)). [`eval/onnx_check.py`](backend/eval/onnx_check.py) re-scores the test set with it ([`onnx.json`](backend/eval/onnx.json)):
 
 | | PyTorch (full precision) | 8-bit, original cut-offs | **8-bit, own cut-offs (live site)** |
 |---|---|---|---|
-| AUROC, clean text | 0.923 | 0.922 | **0.922** |
-| Human texts judged human | 74% | 70% | **74%** |
-| Human texts called AI | 6.9% | 8.8% | **4.5%** |
-| AI texts called AI | 68% | 70% | **69%** |
-| Mixed documents called mixed | 75% | 80% | **85%** |
+| AUROC, clean text | 0.923 [0.911–0.935] | 0.922 [0.909–0.934] | **0.922** [0.909–0.934] |
+| Human texts judged human (n=1,074) | 74% [71–76] | 70% [67–73] | **74%** [71–76] |
+| Human texts called AI (n=1,074) | 6.9% [5.5–8.6] | 8.8% [7.3–10.7] | **4.5%** [3.4–5.9] |
+| AI texts called AI (n=1,400) | 68% [66–71] | 70% [67–72] | **69%** [66–71] |
+| Mixed documents called mixed (n=150) | 75% [67–81] | 80% [73–86] | **85%** [78–90] |
 
 Three things came out of building the benchmark:
 
 1. **The new model was easy to fool.** Hiding zero-width spaces in AI text, or swapping half its letters for identical-looking Cyrillic ones, dropped it to near chance (AUROC 0.60). The API now strips invisible characters and maps look-alikes back to Latin before scoring, which restores the clean-text score of 0.923, and it tells the user when it finds them.
 2. **The verdict logic was miscalibrated.** The sentence-level "mixed" check called 63% of human writing mixed. Thresholds are now tuned by [`eval/calibrate.py`](backend/eval/calibrate.py) on a separate calibration set from a different data split. On the test set, human texts judged human went from 28% to 74%, and human texts called AI fell from 8.8% to 6.9%. The cost is that more AI text now gets the cautious "mixed" verdict (68% of AI text is called AI, down from 80%).
-3. **Persuasive essays are the hardest case.** 39% of the human-written persuasive essays are flagged. They were written by crowdworkers in 2023, when many crowdworkers were already using LLMs, so some of those labels may be wrong. They're reported anyway.
+3. **Persuasive essays are the hardest case.** 39% [32–47] of the human-written persuasive essays are flagged by the classifier. They were written by crowdworkers in 2023, when many crowdworkers were already using LLMs, so some of those labels may be wrong. They're reported anyway.
+
+Human texts flagged by the rebuilt model, by domain (classifier level, document score ≥ 0.95, full precision; 95% intervals):
+
+| Domain | Human texts | Flagged as AI |
+|---|---|---|
+| Persuasive essays | 174 | 39% [32–47] |
+| Peer reviews | 33 (small sample) | 12% [5–27] |
+| Wikipedia | 186 | 7.5% [4.5–12] |
+| WikiHow | 137 | 5.8% [3.0–11] |
+| Reddit | 179 | 2.8% [1.2–6.4] |
+| arXiv abstracts | 179 | 2.2% [0.9–5.6] |
+| Student essays (OUTFOX) | 186 | 0.5% [0.1–3.0] |
+
+The peer-review figure rests on 4 texts out of 33, so read it as "somewhere between low and a quarter", not as 12%.
+
+### A small check on newer models
+
+The benchmark's generators date from 2023 and 2024. As a spot check, two small Qwen models run locally in [Ollama](https://ollama.com) each wrote 100 texts, which were scored the way the website scores them (8-bit model, its own cut-offs).
+
+| Generator | Texts | Called AI | Called mixed | Called human |
+|---|---|---|---|---|
+| Qwen 3.5 4B | 100 | 95% [89–98] | 5 | 0 |
+| Qwen 3.5 9B | 100 | 94% [88–97] | 6 | 0 |
+
+**Do not set these against the 69% above, or read them as "newer models are caught".** The texts are not comparable with the benchmark's: the prompts are ours, the topics come from the opening words of the benchmark's human texts, thinking mode was off, and nobody edited or paraphrased the output. It is one model family, in small sizes, and says nothing about current hosted models such as the latest GPT, Claude or Gemini. It also measures detection only, with no new human texts. Replies that were cut off or outside 60–600 words were discarded and replaced (18 for the 4B model, 7 for the 9B). The script and per-text scores are in [`eval/newer_models.py`](backend/eval/newer_models.py) and [`newer_models.json`](backend/eval/newer_models.json).
 
 ## Features
 
 - **Sentence-level highlights.** Sentences that read as AI are marked. Tap or hover one to see its score.
-- **Mixed-content detection.** A human essay with a pasted-in AI paragraph is flagged as *mixed* instead of being averaged away (75% of such documents on the benchmark).
+- **Mixed-content detection.** A human essay with a pasted-in AI paragraph is flagged as *mixed* instead of being averaged away (85% [78–90] of such documents on the benchmark, with the live model).
 - **Evasion detection.** Zero-width characters and Cyrillic/Greek look-alike letters are removed before scoring, and the result says how many were found.
 - **Runs on your device.** The detector is an 8-bit ONNX export of the model (125 MB, cached after the first visit) running on WebAssembly in a Web Worker, multi-threaded thanks to cross-origin isolation. Text never leaves the browser, and there is no cold start.
 - **File uploads.** PDF (pdf.js), DOCX (mammoth) and plain text, parsed in the browser.
@@ -121,7 +152,16 @@ flowchart LR
 2. **Split.** A regex splitter that knows about abbreviations (`Dr.`, `e.g.`, `U.S.`) produces sentence spans with character offsets, so highlights map back onto the original text exactly, line breaks included.
 3. **Score.** Each sentence is scored together with its neighbours, because single short sentences are too noisy to classify alone. The text is also split into ~300-word passages (the model's sweet spot under its 512-token limit) for the document-level score.
 4. **Classify.** Everything goes through the model in batches sorted by length, so little compute is spent on padding. In the browser a typical 70–250-word text takes about 1–2 seconds on a laptop.
-5. **Verdict.** The document score sets the verdict (≥ 95% AI, ≤ 50% human, in between is mixed). If 35–65% of the words sit in sentences scoring ≥ 99%, the verdict becomes **mixed**. The model's scores bunch up near 0 and 1, which is why the calibrated cut-offs sit high.
+5. **Verdict.** The document score sets the verdict: AI at or above one cut-off, human at or below another, mixed in between. If there are at least 8 scored sentences and the share of words in AI-leaning sentences falls inside a middle band, the verdict becomes **mixed**. The model's scores bunch up near 0 and 1, which is why the calibrated cut-offs sit high. The website and the API run different model precisions, so each has its own:
+
+   | | Website (8-bit) | API and Python benchmark (full precision) |
+   |---|---|---|
+   | AI if document score | ≥ 0.99 | ≥ 0.95 |
+   | Human if document score | ≤ 0.70 | ≤ 0.50 |
+   | A sentence leans AI at | ≥ 0.95 | ≥ 0.99 |
+   | Mixed if AI-leaning share is between | 30% and 70% | 35% and 65% |
+
+   They are `BROWSER_THRESHOLDS` in [`analysis.ts`](frontend/src/lib/engine/analysis.ts) and `Thresholds` in [`analysis.py`](backend/app/analysis.py); a test checks both against the calibration results.
 
 > AI detectors are probabilistic and produce false positives, especially on short, formal or non-native English writing. Treat results as one signal, never as proof.
 
@@ -169,6 +209,9 @@ backend/          FastAPI service
     detector.py   Hugging Face model wrapper (swappable via a Protocol)
     normalize.py  evasion defence: invisible characters and look-alike letters
     files.py      PDF / DOCX / TXT extraction
+    isolate.py    runs PDF / DOCX parsing in a killable child process
+    limits.py     request body size cap
+    ratelimit.py  per-client sliding window
   eval/           benchmark: dataset builder, attacks, runner, threshold calibration
   tests/          pytest suite (uses a fake detector, so no model download)
   Dockerfile      model weights baked in for fast cold starts
@@ -183,7 +226,7 @@ scripts/          parity fixture generator, Hugging Face Space deploy script
 
 ## Running locally
 
-You'll need Node 22+, plus [uv](https://docs.astral.sh/uv/) for the backend.
+You'll need Node 24 (the version CI uses), plus [uv](https://docs.astral.sh/uv/) for the backend.
 
 ```bash
 # Web app on http://localhost:5173. The model runs in the browser, so this is all you need.
@@ -201,7 +244,7 @@ uv run uvicorn app.main:app --reload
 Tests and linting:
 
 ```bash
-cd backend && uv run pytest && uv run ruff check .
+cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .
 cd frontend && npm test && npm run lint && npm run build
 ```
 
@@ -219,6 +262,13 @@ uv run --group eval python -m eval.run --electra path/to/electra-checkpoint
 # DIR holds model_quantized.onnx and the tokenizer files from the Hugging Face repo.
 uv run --group eval python -m eval.calibrate --onnx DIR
 uv run --group eval python -m eval.onnx_check DIR
+
+# Confidence intervals for the rates above.
+uv run python -m eval.ci
+
+# Newer local models (needs Ollama with qwen3.5:4b and qwen3.5:9b).
+uv run --group eval python -m eval.newer_models generate
+uv run --group eval python -m eval.newer_models score DIR
 ```
 
 `eval.run` writes `eval/results.json` and the copy the Benchmarks page imports. It takes about 25 minutes on an M-series Mac.
@@ -230,12 +280,13 @@ Backend settings come from `AICD_*` environment variables (see [`backend/.env.ex
 | Variable | Default | |
 |---|---|---|
 | `AICD_MODEL_ID` | `fakespot-ai/roberta-base-ai-text-detection-v1` | Any HF sequence classifier with an `AI` label |
+| `AICD_MODEL_REVISION` | pinned commit of the default model | Empty for the latest; unset for any other model ID |
 | `AICD_CORS_ORIGINS` | localhost dev ports | JSON list |
 | `AICD_CORS_ORIGIN_REGEX` | none | e.g. `https://.*\.vercel\.app` |
 | `AICD_RATE_LIMIT_PER_MINUTE` | `30` | Per client IP, `0` disables |
 | `AICD_MAX_CHARS` | `50000` | |
 
-The frontend reads `VITE_API_URL` at build time. Leave it unset to run the model in the browser.
+The frontend reads `VITE_API_URL` at build time. Leave it unset to run the model in the browser. If you set it on a deploy, also add that origin to `connect-src` in `frontend/vercel.json`, or the browser blocks the requests.
 
 ## API
 
@@ -244,6 +295,8 @@ The frontend reads `VITE_API_URL` at build time. Leave it unset to run the model
 | `GET` | `/api/health` | | Model status and limits |
 | `POST` | `/api/detect` | `{"text": "..."}` | Analyse text |
 | `POST` | `/api/detect/file` | multipart `file` | Analyse a PDF / DOCX / TXT / MD |
+
+Limits: at least 10 words and at most `AICD_MAX_CHARS` characters (400); a `text` field over 200,000 characters (422); files over 1 MB or request bodies over 1.5 MB (413); DOCX files that unzip to more than 20 MB, or more than 5 MB of XML (400); PDFs over 200 pages or with more than 5 MB of page content (400). PDF and DOCX files are parsed in a child process that is killed after 15 seconds (400) and, on Linux, capped at about 1 GB of extra memory; two are read at a time, and further uploads get 503 after waiting 5 seconds. The rate limit keys on the last `X-Forwarded-For` entry, which assumes one proxy in front of the API.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/detect \
@@ -257,13 +310,14 @@ Every pull request, and every push to `main`, runs [`.github/workflows/ci.yml`](
 
 | Job | Step | What it catches |
 |---|---|---|
-| `backend` | `uv sync --frozen` | Installs exactly the versions in `uv.lock`, and fails if the lockfile is out of date, so CI and local runs use identical dependencies. |
+| `backend` | `uv sync --locked` | Installs exactly the versions in `uv.lock`, and fails if the lockfile is out of date, so CI and local runs use identical dependencies. |
 | | `ruff check` | Lint errors such as unused imports, undefined names and likely bugs. |
 | | `ruff format --check` | Code that isn't formatted, so style never comes up in review. |
-| | `pytest` | 34 tests covering the API routes, file parsing, rate limiting, sentence splitting, verdict logic and the evasion defence. |
+| | `pytest` | The API routes and limits, file parsing, rate limiting, sentence splitting, verdict logic, the evasion defence, and that the shipped cut-offs match the calibration results. |
+| | parity fixture | Regenerates the recorded Python outputs and fails if the committed copy is stale. |
 | `frontend` | `npm ci` | A clean install from `package-lock.json`. |
 | | `npm run lint` | ESLint, including React hooks rules. |
-| | `npm test` | 26 Vitest tests, including the Python/TypeScript parity test and the full detect flow with the model mocked. |
+| | `npm test` | Vitest tests, including the Python/TypeScript parity test and the full detect flow with the model mocked. |
 | | `npm run build` | TypeScript type errors (`tsc -b`) and anything that would break the production bundle. |
 
 Vercel also builds a **preview deployment** for every pull request, so a change can be tried in a real browser before it is merged.

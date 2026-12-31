@@ -14,12 +14,17 @@ class RateLimiter:
         self.window = window_seconds
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._next_sweep = 0.0
 
     def allow(self, key: str) -> bool:
         if self.limit <= 0:
             return True
         now = time.monotonic()
         with self._lock:
+            if now >= self._next_sweep:  # once a window, forget clients that went quiet
+                self._next_sweep = now + self.window
+                for stale in [k for k, h in self._hits.items() if now - h[-1] > self.window]:
+                    del self._hits[stale]
             hits = self._hits[key]
             while hits and now - hits[0] > self.window:
                 hits.popleft()

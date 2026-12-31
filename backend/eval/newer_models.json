@@ -1,0 +1,1242 @@
+{
+  "generated": "2026-12-31",
+  "thresholds": {
+    "ai": 0.99,
+    "human": 0.7,
+    "sentence": 0.95,
+    "mixed_share": 0.3,
+    "min_sentences": 8
+  },
+  "models": {
+    "qwen3.5:4b": {
+      "n": 100,
+      "discarded": 18,
+      "verdicts": {
+        "ai": 95,
+        "mixed": 5,
+        "human": 0
+      },
+      "called_ai_ci95": [
+        0.8882,
+        0.9785
+      ],
+      "items": [
+        {
+          "domain": "argument",
+          "words": 311,
+          "ai_probability": 0.9937,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 320,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 311,
+          "ai_probability": 0.9464,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 314,
+          "ai_probability": 0.9822,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 390,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 314,
+          "ai_probability": 0.998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 353,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 293,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 251,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 305,
+          "ai_probability": 0.9962,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 311,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 346,
+          "ai_probability": 0.9991,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 261,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 304,
+          "ai_probability": 0.9687,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 285,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 320,
+          "ai_probability": 0.9793,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 327,
+          "ai_probability": 0.9983,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 258,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 431,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 302,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 396,
+          "ai_probability": 0.9996,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 281,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 299,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 363,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 392,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 273,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 272,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 248,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 282,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 324,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 332,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 333,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 352,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 359,
+          "ai_probability": 0.9997,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 289,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 349,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 326,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 195,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 179,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 190,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 234,
+          "ai_probability": 0.9982,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 263,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 229,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 187,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 213,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 214,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 195,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 206,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 172,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 228,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 396,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 417,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 273,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 516,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 305,
+          "ai_probability": 0.9963,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 509,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 439,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 287,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 319,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 494,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 564,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 599,
+          "ai_probability": 0.9993,
+          "verdict": "ai"
+        },
+        {
+          "domain": "peerread",
+          "words": 545,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "peerread",
+          "words": 107,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 257,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 303,
+          "ai_probability": 0.9997,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 215,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 239,
+          "ai_probability": 0.9995,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 180,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 353,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 276,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 432,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 491,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 378,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 218,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 558,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 378,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 305,
+          "ai_probability": 0.9983,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 592,
+          "ai_probability": 0.9996,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 487,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 300,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 414,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 529,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 319,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 517,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 336,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 569,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 579,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 499,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 253,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 377,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 248,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 105,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 541,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 292,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 254,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 507,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 519,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 277,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 442,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        }
+      ]
+    },
+    "qwen3.5:9b": {
+      "n": 100,
+      "discarded": 7,
+      "verdicts": {
+        "ai": 94,
+        "mixed": 6,
+        "human": 0
+      },
+      "called_ai_ci95": [
+        0.8752,
+        0.9722
+      ],
+      "items": [
+        {
+          "domain": "argument",
+          "words": 335,
+          "ai_probability": 0.9997,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 338,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 311,
+          "ai_probability": 0.9989,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 345,
+          "ai_probability": 0.9963,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 362,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 305,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 343,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 321,
+          "ai_probability": 0.9665,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 270,
+          "ai_probability": 0.9998,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 311,
+          "ai_probability": 0.9921,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 304,
+          "ai_probability": 0.9993,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 341,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 235,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 334,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 274,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 380,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 352,
+          "ai_probability": 0.9988,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 280,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 466,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 314,
+          "ai_probability": 0.9986,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 352,
+          "ai_probability": 0.9997,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 313,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 298,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 372,
+          "ai_probability": 0.9996,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 417,
+          "ai_probability": 0.9997,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 330,
+          "ai_probability": 0.9907,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 330,
+          "ai_probability": 0.9989,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 296,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 260,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 327,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 357,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 322,
+          "ai_probability": 0.9992,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 349,
+          "ai_probability": 0.9984,
+          "verdict": "mixed"
+        },
+        {
+          "domain": "argument",
+          "words": 354,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 304,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "argument",
+          "words": 370,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 291,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 257,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 208,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 199,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 251,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 237,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 228,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 170,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 230,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 260,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 205,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 206,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "arxiv",
+          "words": 198,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 256,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 444,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 565,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 483,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 272,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 443,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 303,
+          "ai_probability": 0.995,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 383,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 523,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 287,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 589,
+          "ai_probability": 0.9996,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 397,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "outfox",
+          "words": 504,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "peerread",
+          "words": 552,
+          "ai_probability": 0.9997,
+          "verdict": "ai"
+        },
+        {
+          "domain": "peerread",
+          "words": 110,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 297,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 260,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 237,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 291,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 187,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 384,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 259,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 483,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 417,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 437,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 232,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 523,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "reddit",
+          "words": 404,
+          "ai_probability": 0.9997,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 559,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 359,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 487,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 510,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 420,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 507,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 304,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 357,
+          "ai_probability": 0.9998,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 416,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikihow",
+          "words": 511,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 492,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 528,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 245,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 450,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 300,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 137,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 291,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 268,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 461,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 552,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 559,
+          "ai_probability": 0.9996,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 569,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        },
+        {
+          "domain": "wikipedia",
+          "words": 282,
+          "ai_probability": 0.9999,
+          "verdict": "ai"
+        }
+      ]
+    }
+  }
+}
