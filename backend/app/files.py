@@ -5,6 +5,7 @@
 
 import io
 import re
+import time
 import zipfile
 from pathlib import PurePath
 
@@ -16,6 +17,9 @@ from app.normalize import normalize
 
 SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 MAX_DOCX_BYTES = 20_000_000  # uncompressed
+MAX_PDF_PAGES = 200
+MAX_PDF_CONTENT_BYTES = 5_000_000  # decoded page content, all pages together
+PDF_SECONDS = 10.0
 _SENTENCE_END = re.compile("[.!?:][\"'\u201d\u2019\u00bb)\\]}]*$")
 
 
@@ -44,9 +48,30 @@ def extract_text(filename: str, data: bytes, max_chars: int) -> str:
 
 
 def _pdf_text(data: bytes, max_chars: int) -> str:
-    pages, length = [], 0
-    for page in PdfReader(io.BytesIO(data)).pages:
-        pages.append(_trim_lines(page.extract_text() or ""))
+    reader_pages = PdfReader(io.BytesIO(data)).pages
+    if len(reader_pages) > MAX_PDF_PAGES:
+        raise FileError(f"That PDF is too long to read. The limit is {MAX_PDF_PAGES} pages.")
+    too_complex = "That PDF is too complex to read. Paste the text instead."
+    deadline = time.monotonic() + PDF_SECONDS
+
+    def check_time(*_):
+        if time.monotonic() > deadline:
+            raise FileError(too_complex)
+
+    pages, length, decoded = [], 0, 0
+    for page in reader_pages:
+        contents = page.get_contents()
+        if contents is not None:  # an empty-looking ContentStream is falsy
+            decoded += len(contents.get_data())
+            if decoded > MAX_PDF_CONTENT_BYTES:
+                raise FileError(too_complex)
+        # shortcut: form XObjects escape the byte cap and are only timed, between operators,
+        # so one huge form can overrun PDF_SECONDS; run extraction in a killable process if abused.
+        text = page.extract_text(
+            visitor_operand_before=check_time, visitor_operand_after=check_time
+        )
+        check_time()
+        pages.append(_trim_lines(text or ""))
         # Measured as the length check will see it, so invisible characters don't count.
         length += len(normalize(pages[-1])[0].strip())
         if length > max_chars:

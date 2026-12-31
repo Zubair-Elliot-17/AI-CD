@@ -7,6 +7,8 @@ import zipfile
 
 import docx
 import pytest
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app import files
 from app.limits import BodyLimit
@@ -110,7 +112,10 @@ class FakePage:
     def __init__(self, text, read):
         self.text, self.read = text, read
 
-    def extract_text(self):
+    def get_contents(self):
+        return None
+
+    def extract_text(self, **visitors):
         self.read.append(1)
         return self.text
 
@@ -151,3 +156,52 @@ def test_pdf_line_padding_does_not_cut_a_document_short(monkeypatch):
 def test_empty_pdf(monkeypatch):
     fake_reader(monkeypatch, None, pages=2)
     assert files.extract_text("blank.pdf", b"%PDF", 100) == ""
+
+
+def stream(data, **entries):
+    obj = DecodedStreamObject()
+    obj.set_data(data)
+    obj.update({NameObject(f"/{key}"): value for key, value in entries.items()})
+    return obj
+
+
+def make_pdf(pages=1, content=None, form=None):
+    """A real PDF: every page runs `content`, which may draw `form` as /F."""
+    writer = PdfWriter()
+    for _ in range(pages):
+        page = writer.add_blank_page(100, 100)
+        if content is not None:
+            page[NameObject("/Contents")] = writer._add_object(stream(content))
+        if form is not None:
+            resources = DictionaryObject({NameObject("/Font"): DictionaryObject()})
+            xform = stream(form, Subtype=NameObject("/Form"), Resources=resources)
+            forms = DictionaryObject({NameObject("/F"): writer._add_object(xform)})
+            page[NameObject("/Resources")] = DictionaryObject({NameObject("/XObject"): forms})
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
+
+
+def test_rejects_a_pdf_with_too_many_pages():
+    files.extract_text("ok.pdf", make_pdf(pages=200), 1_000)
+    with pytest.raises(files.FileError, match="too long"):
+        files.extract_text("many.pdf", make_pdf(pages=201), 1_000)
+
+
+def test_rejects_a_pdf_with_too_much_page_content(monkeypatch):
+    """Counted across pages. pypdf's ContentStream is falsy, so this also covers that trap."""
+    monkeypatch.setattr(files, "MAX_PDF_CONTENT_BYTES", 1_000)
+    files.extract_text("ok.pdf", make_pdf(content=b"0 0 m " * 100), 1_000)
+    with pytest.raises(files.FileError, match="too complex"):
+        files.extract_text("big.pdf", make_pdf(pages=2, content=b"0 0 m " * 100), 1_000)
+
+
+@pytest.mark.parametrize("content", [b"/F Do", b"/F Do 0 0 m"])
+def test_pdf_time_budget_reaches_into_form_xobjects(monkeypatch, caplog, content):
+    """pypdf swallows errors raised inside a form, so the next check out has to raise again."""
+    clock = iter([0.0, 0.0])  # the start, then the check before Do; after that time is up
+    monkeypatch.setattr(files.time, "monotonic", lambda: next(clock, 100.0))
+    data = make_pdf(content=content, form=b"BT (x) Tj ET")
+    with pytest.raises(files.FileError, match="too complex"):
+        files.extract_text("forms.pdf", data, 1_000)
+    assert "Impossible to decode XFormObject" in caplog.text  # it was raised inside the form
