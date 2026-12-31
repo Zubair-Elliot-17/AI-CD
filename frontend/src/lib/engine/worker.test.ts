@@ -39,11 +39,36 @@ describe("model worker", () => {
     expect(env.useWasmCache).toBe(false);
   });
 
-  it("downloads a pinned revision of the model and tokenizer", async () => {
+  it("requests every model file from the pinned commit", async () => {
+    const { env } = await import("@huggingface/transformers");
+    expect(env.remotePathTemplate).toBe(`{model}/resolve/${MODEL_REVISION}/`);
     await send({ type: "load" });
-    expect(hf.tokenizer.mock.calls[0][1]).toMatchObject({ revision: MODEL_REVISION });
-    expect(hf.model.mock.calls[0][1]).toMatchObject({ revision: MODEL_REVISION });
+    // A revision option would key the cache by URL, which transformers' own existence check misses offline.
+    expect(hf.tokenizer.mock.calls[0][1]?.revision).toBeUndefined();
+    expect(hf.model.mock.calls[0][1]?.revision).toBeUndefined();
     expect(posted).toHaveBeenLastCalledWith({ type: "ready" });
+  });
+
+  it("reuses files cached before the pin instead of downloading them again", async () => {
+    const base = "https://huggingface.co/ZubairElliot17/aicd-roberta-onnx/resolve";
+    const store = new Map([
+      [`${base}/main/onnx/model_quantized.onnx`, "weights"],
+      ["https://huggingface.co/other/model/resolve/main/config.json", "other"],
+    ]);
+    vi.stubGlobal("caches", {
+      open: async () => ({
+        keys: async () => [...store.keys()].map((url) => ({ url })),
+        match: async ({ url }: { url: string }) => store.get(url),
+        put: async (url: string, body: string) => void store.set(url, body),
+        delete: async ({ url }: { url: string }) => store.delete(url),
+      }),
+    });
+    await send({ type: "load" });
+    expect([...store]).toEqual([
+      ["https://huggingface.co/other/model/resolve/main/config.json", "other"],
+      [`${base}/${MODEL_REVISION}/onnx/model_quantized.onnx`, "weights"],
+    ]);
+    vi.unstubAllGlobals();
   });
 
   it("can load again after a failed download", async () => {

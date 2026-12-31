@@ -20,6 +20,8 @@ import { cleanText } from "./analysis";
 import { MODEL_ID, MODEL_REVISION, type FromWorker, type ToWorker } from "./protocol";
 
 env.allowLocalModels = false;
+// Pins every request, including ones that ignore a `revision` option; that option would also break offline use.
+env.remotePathTemplate = `{model}/resolve/${MODEL_REVISION}/`;
 // Serve the runtime ourselves instead of jsDelivr, keeping transformers' choice of build (older Safari needs the plain one).
 const wasm = env.backends.onnx.wasm!;
 const asyncify = (wasm.wasmPaths as { mjs?: string } | undefined)?.mjs?.includes("asyncify") ?? true;
@@ -31,11 +33,27 @@ const BATCH = 8;
 let loaded: Promise<{ tokenizer: PreTrainedTokenizer; model: PreTrainedModel; aiIndex: number }> | null = null;
 const post = (msg: FromWorker) => self.postMessage(msg);
 
+/** Re-key files cached before the pin so returning visitors don't download 125 MB again. */
+async function adoptUnpinnedCache() {
+  try {
+    const cache = await caches.open(env.cacheKey);
+    for (const request of await cache.keys()) {
+      // A literal commit on purpose: main only ever had these files at this one, whatever we pin later.
+      const url = request.url.replace(`/${MODEL_ID}/resolve/main/`, `/${MODEL_ID}/resolve/13899815b807a75861018e05c46f00e743334f57/`);
+      if (url === request.url) continue;
+      await cache.put(url, (await cache.match(request))!);
+      await cache.delete(request);
+    }
+  } catch (err) {
+    console.warn("Couldn't reuse the cached model; it will download again.", err);
+  }
+}
+
 function load() {
   loaded ??= (async () => {
-    const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { revision: MODEL_REVISION });
+    await adoptUnpinnedCache();
+    const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
     const model = await AutoModelForSequenceClassification.from_pretrained(MODEL_ID, {
-      revision: MODEL_REVISION,
       dtype: "q8",
       device: "wasm",
       progress_callback: (p) => {
