@@ -7,6 +7,21 @@ export const SUPPORTED_EXTENSIONS = [".txt", ".md", ".pdf", ".docx"];
 
 export class FileError extends Error {}
 
+const SENTENCE_END = /[.!?:]["')\]}\u201d\u2019\u00bb]*$/;
+
+/** A PDF line wrap isn't a sentence break: join long lines that stop mid-sentence (mirrored in the backend). */
+export function unwrap(text: string) {
+  const lines = text.split("\n").map((l) => l.trim());
+  const longest = lines.reduce((max, l) => Math.max(max, l.length), 0);
+  return lines
+    .map((line, i) => {
+      if (i === lines.length - 1) return line;
+      const join = line && lines[i + 1] && line.length >= 0.6 * longest && !SENTENCE_END.test(line);
+      return line + (join ? " " : "\n");
+    })
+    .join("");
+}
+
 async function pdfText(data: ArrayBuffer) {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
@@ -16,7 +31,7 @@ async function pdfText(data: ArrayBuffer) {
     const content = await (await doc.getPage(i)).getTextContent();
     pages.push(content.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : "") : "")).join(""));
   }
-  return pages.join("\n\n");
+  return unwrap(pages.join("\n\n"));
 }
 
 async function docxText(data: ArrayBuffer) {
