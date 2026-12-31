@@ -31,9 +31,9 @@ export default function Detect() {
   const tooLong = text.length > limits.max_chars;
   const canSubmit =
     !busy && (file !== null || (words >= limits.min_words && !tooLong));
-  const downloading =
+  const loading =
     status.state === "downloading" && status.total > 0
-      ? `Downloading the model: ${Math.round(status.loaded / 1e6)} of ${Math.round(status.total / 1e6)} MB (once)`
+      ? `Loading the model: ${Math.round(status.loaded / 1e6)} of ${Math.round(status.total / 1e6)} MB`
       : null;
   const scored = status.state === "ready" ? status.scored : undefined;
 
@@ -176,7 +176,7 @@ export default function Detect() {
                 value={scored?.done}
                 max={scored?.total}
               />
-              {downloading ?? <span role="status">{status.state === "downloading" ? "Loading the model…" : "Reading each sentence…"}</span>}
+              {loading ?? <span role="status">{status.state === "downloading" ? "Loading the model…" : "Reading each sentence…"}</span>}
             </span>
           ) : (
             <>
@@ -194,7 +194,7 @@ export default function Detect() {
                       : `${words.toLocaleString()} words, ${text.length.toLocaleString()}/${limits.max_chars.toLocaleString()} characters`}
                 </span>
               )}
-              {downloading && <span className="text-sm text-muted">{downloading}</span>}
+              {loading && <span className="text-sm text-muted">{loading}</span>}
             </>
           )}
           <button

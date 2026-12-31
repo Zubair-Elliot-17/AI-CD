@@ -41,7 +41,10 @@ async function adoptUnpinnedCache() {
       // A literal commit on purpose: main only ever had these files at this one, whatever we pin later.
       const url = request.url.replace(`/${MODEL_ID}/resolve/main/`, `/${MODEL_ID}/resolve/13899815b807a75861018e05c46f00e743334f57/`);
       if (url === request.url) continue;
-      await cache.put(url, (await cache.match(request))!);
+      const response = await cache.match(request);
+      if (!response) continue;
+      // If it won't fit twice, drop the old copy and let it download again.
+      await cache.put(url, response).catch((err) => console.warn("Couldn't re-key the cached model:", err));
       await cache.delete(request);
     }
   } catch (err) {

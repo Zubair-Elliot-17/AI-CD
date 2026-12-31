@@ -71,6 +71,25 @@ describe("model worker", () => {
     vi.unstubAllGlobals();
   });
 
+  it("drops an old file it can't re-key, so it downloads again", async () => {
+    const old = "https://huggingface.co/ZubairElliot17/aicd-roberta-onnx/resolve/main/";
+    const remove = vi.fn();
+    const put = vi.fn().mockRejectedValue(new Error("QuotaExceededError"));
+    vi.stubGlobal("caches", {
+      open: async () => ({
+        keys: async () => [{ url: old + "gone.json" }, { url: old + "big.onnx" }],
+        match: async ({ url }: { url: string }) => (url.endsWith("big.onnx") ? "weights" : undefined),
+        put,
+        delete: remove,
+      }),
+    });
+    await send({ type: "load" });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(remove.mock.calls).toEqual([[{ url: old + "big.onnx" }]]);
+    expect(posted).toHaveBeenLastCalledWith({ type: "ready" });
+    vi.unstubAllGlobals();
+  });
+
   it("can load again after a failed download", async () => {
     hf.tokenizer.mockRejectedValueOnce(new Error("offline"));
     await send({ type: "predict", id: 0, texts: ["a"] });

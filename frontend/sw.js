@@ -1,21 +1,45 @@
 // AI Content Detector - CSC3003S Capstone Project (2025)
 // Authors: Meekaaeel Booley, Mubashir Dawood, Zubair Elliot
 
-// Offline support. The build fills in SHELL with its own files, so every deploy installs a new worker.
+// Offline support. The build fills in these lists with its own files, so every deploy installs a new worker.
 const SHELL = __SHELL__;
-const PREFIX = "aicd-shell-";
-const CACHE = PREFIX + SHELL.join().split("").reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0);
+const ASSETS = __ASSETS__;
+// One cache for every build, so assets that didn't change stay offline. The downloaded model lives in another.
+const CACHE = "aicd-shell";
+
+/** A file's name without its build hash, to match it with its replacement. */
+const stem = (path) => path.replace(/-[\w-]{8}(?=\.\w+$)/, "");
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(precache());
 });
+
+/** The shell, plus the new version of anything this visitor has already used (model worker, runtime, parsers). */
+async function precache() {
+  const cache = await caches.open(CACHE);
+  const used = new Set((await cache.keys()).map((r) => stem(new URL(r.url).pathname)));
+  // "/" goes last, so the cached page never points at files that aren't there yet.
+  const wanted = new Set([...ASSETS.filter((a) => used.has(stem(a))), ...SHELL.filter((p) => p !== "/"), "/"]);
+  const fetched = await Promise.all(
+    [...wanted].map(async (path) => {
+      if (path.startsWith("/assets/") && (await cache.match(path))) return null;
+      const res = await fetch(path);
+      if (!res.ok || (path !== "/" && isHtml(res))) throw new Error(`Can't cache ${path}`);
+      return [path, res];
+    }),
+  );
+  for (const entry of fetched) if (entry) await cache.put(...entry);
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      // Only this worker's old caches: the downloaded model lives in another one.
-      for (const key of await caches.keys()) if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
+      const cache = await caches.open(CACHE);
+      for (const request of await cache.keys()) {
+        const { pathname } = new URL(request.url);
+        if (pathname.startsWith("/assets/") && !ASSETS.includes(pathname)) await cache.delete(request);
+      }
       await self.clients.claim();
     })(),
   );

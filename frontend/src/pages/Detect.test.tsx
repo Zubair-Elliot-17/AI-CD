@@ -70,10 +70,11 @@ describe("Detect page (in-browser model)", () => {
     engine.status = { state: "ready" };
   });
 
-  it("shows the download size next to the button", () => {
+  it("shows the loading progress next to the button", () => {
     engine.status = { state: "loading", loaded: 25e6, total: 125e6 };
     renderPage();
-    expect(screen.getByText("Downloading the model: 25 of 125 MB (once)")).toBeInTheDocument();
+    // Once by the status line, once by the button.
+    expect(screen.getAllByText("Loading the model: 25 of 125 MB")).toHaveLength(2);
   });
 
   it("drives the progress bar with scored batches", async () => {

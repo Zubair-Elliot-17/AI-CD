@@ -71,4 +71,17 @@ describe("history store", () => {
     expect(history.list()).toEqual([]);
     spies.forEach((s) => s.mockRestore());
   });
+
+  it("keeps the in-memory list when every write hits the quota", () => {
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    history.add(result);
+    history.add({ ...result, id: "second" });
+    expect(history.list().map((e) => e.id)).toEqual(["second", "abc-123"]);
+    full.mockRestore();
+    history.add({ ...result, id: "third" });
+    history._reset();
+    expect(history.list().map((e) => e.id)).toEqual(["third", "second", "abc-123"]);
+  });
 });

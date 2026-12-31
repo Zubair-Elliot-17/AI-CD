@@ -13,6 +13,8 @@ const KEY = "aicd-history-v2";
 const MAX_ENTRIES = 30;
 const listeners = new Set<() => void>();
 let cache: HistoryEntry[] | null = null;
+/** Set when nothing could be saved, so memory holds the only copy. */
+let unsaved = false;
 
 function read(): HistoryEntry[] {
   if (cache) return cache;
@@ -29,7 +31,7 @@ function read(): HistoryEntry[] {
 function fresh() {
   try {
     localStorage.getItem(KEY);
-    cache = null;
+    if (!unsaved) cache = null;
   } catch {
     /* storage blocked: memory is the only copy */
   }
@@ -38,6 +40,7 @@ function fresh() {
 
 function write(entries: HistoryEntry[]) {
   cache = entries;
+  unsaved = entries.length > 0;
   if (!entries.length) {
     try {
       localStorage.removeItem(KEY);
@@ -49,6 +52,7 @@ function write(entries: HistoryEntry[]) {
   for (let list = entries; list.length; list = list.slice(0, -1)) {
     try {
       localStorage.setItem(KEY, JSON.stringify(list));
+      unsaved = false;
       break;
     } catch {
       /* quota exceeded or storage blocked */
@@ -75,6 +79,7 @@ export const history = {
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEY) {
         cache = null;
+        unsaved = false;
         fn();
       }
     };
@@ -87,6 +92,7 @@ export const history = {
   /** Test helper. */
   _reset() {
     cache = null;
+    unsaved = false;
   },
 };
 

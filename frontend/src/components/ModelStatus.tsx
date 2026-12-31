@@ -15,7 +15,7 @@ function copy(s: ModelState) {
       return "Starting the model…";
     case "downloading":
       return s.total
-        ? `Downloading the model, ${mb(s.loaded)} of ${mb(s.total)} MB. Only the first visit needs this.`
+        ? `Loading the model: ${mb(s.loaded)} of ${mb(s.total)} MB`
         : "Loading the model…";
     case "waking":
       return "Waking the model server. Free hosting sleeps when idle, so this can take a minute.";
@@ -45,7 +45,7 @@ export function ModelStatus({ status }: { status: ModelState }) {
           className="h-1 w-full overflow-hidden rounded-full sm:w-64 bg-fg/10 [&::-moz-progress-bar]:bg-uv [&::-webkit-progress-bar]:bg-fg/10 [&::-webkit-progress-value]:bg-uv"
           value={status.loaded}
           max={status.total}
-          aria-label="Model download progress"
+          aria-label="Model loading progress"
         />
       )}
     </div>
