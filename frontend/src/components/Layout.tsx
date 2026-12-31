@@ -46,7 +46,7 @@ export function Layout() {
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-6">
           <Link to="/" aria-label="AI-CD home" className="focus-ring mr-auto flex items-center gap-2 rounded-md">
             <img src="/favicon.svg" alt="" className="size-7" />
-            <span className="whitespace-nowrap text-xl font-bold">AI-CD</span>
+            <span className="whitespace-nowrap text-xl font-bold max-[399px]:hidden">AI-CD</span>
           </Link>
           <nav className="flex items-center sm:gap-1">
             <NavLink to="/" end className={navClass}>
@@ -81,7 +81,12 @@ export function Layout() {
           <p>
             Built by Meekaaeel Booley, Mubashir Dawood and Zubair Elliot for the UCT CSC3003S capstone.
           </p>
-          <p>Results are probabilistic. Don't treat them as proof.</p>
+          <p>
+            Results are probabilistic. Don't treat them as proof.{" "}
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="focus-ring rounded underline">
+              Source code
+            </a>
+          </p>
         </div>
       </footer>
       <ScrollRestoration />

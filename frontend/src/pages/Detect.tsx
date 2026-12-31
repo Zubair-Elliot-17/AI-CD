@@ -164,7 +164,7 @@ export default function Detect() {
           {busy ? (
             <span role="status" className="flex flex-1 items-center gap-3 text-sm text-muted">
               <progress aria-label="Analysing" className="h-1.5 max-w-48 flex-1" />
-              Reading each sentence…
+              {status.state === "downloading" ? "Downloading the model…" : "Reading each sentence…"}
             </span>
           ) : (
             !file && (

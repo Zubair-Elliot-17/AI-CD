@@ -41,6 +41,7 @@ const engine = vi.hoisted(() => ({
   detectText: vi.fn(),
   detectFile: vi.fn(),
   status: { state: "ready" },
+  load: vi.fn(),
 }));
 
 vi.mock("../lib/engine", async (original) => {
@@ -49,7 +50,7 @@ vi.mock("../lib/engine", async (original) => {
     ...actual,
     detectText: engine.detectText,
     detectFile: engine.detectFile,
-    engine: { status: engine.status, load: vi.fn(), subscribe: () => () => {} },
+    engine: { status: engine.status, load: engine.load, subscribe: () => () => {} },
   };
 });
 
@@ -76,6 +77,24 @@ describe("Detect page (in-browser model)", () => {
     ).toBeInTheDocument();
     expect(history.list()[0].id).toBe(result.id);
     expect(engine.detectText.mock.calls[0][0]).toContain("bike");
+  });
+
+  it("downloads the model only once someone uses the detector", async () => {
+    renderPage();
+    expect(engine.load).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("textbox"));
+    expect(engine.load).toHaveBeenCalled();
+  });
+
+  it("asks before a sample replaces typed text", async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    renderPage();
+    await user.type(screen.getByRole("textbox"), "my own words");
+    await user.click(screen.getByRole("button", { name: "AI sample" }));
+    expect(confirm).toHaveBeenCalled();
+    expect(screen.getByRole("textbox")).toHaveValue("my own words");
+    vi.unstubAllGlobals();
   });
 
   it("shows the engine's validation message", async () => {

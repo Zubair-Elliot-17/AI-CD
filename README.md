@@ -14,7 +14,7 @@
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 
-<img src="docs/screenshots/home.png" width="720" alt="AI-CD home page" />
+<img src="docs/screenshots/home.png" width="720" alt="AI-CD detector" />
 
 <img src="docs/screenshots/detect.png" width="356" alt="Sentence-level result for a mixed document" /> <img src="docs/screenshots/benchmarks.png" width="356" alt="Benchmarks page" />
 
@@ -93,7 +93,7 @@ Three things came out of building the benchmark:
 
 ## Features
 
-- **Sentence-level highlights.** Each sentence is shaded by its AI score. Hover one to see its score.
+- **Sentence-level highlights.** Sentences that read as AI are marked. Tap or hover one to see its score.
 - **Mixed-content detection.** A human essay with a pasted-in AI paragraph is flagged as *mixed* instead of being averaged away (75% of such documents on the benchmark).
 - **Evasion detection.** Zero-width characters and Cyrillic/Greek look-alike letters are removed before scoring, and the result says how many were found.
 - **Runs on your device.** The detector is an 8-bit ONNX export of the model (125 MB, cached after the first visit) running on WebAssembly in a Web Worker, multi-threaded thanks to cross-origin isolation. Text never leaves the browser, and there is no cold start.
@@ -173,7 +173,7 @@ backend/          FastAPI service
   tests/          pytest suite (uses a fake detector, so no model download)
   Dockerfile      model weights baked in for fast cold starts
 frontend/         React 19 + TypeScript + Tailwind v4 (Vite)
-  src/pages/      Home, Detect, Benchmarks, History
+  src/pages/      Detect, Benchmarks, History
   src/lib/engine/ in-browser detector: normalise, split, Web Worker model, verdicts
   src/lib/        API client, localStorage history store
 ModelTrainer/     original 2025 ELECTRA fine-tuning notebook

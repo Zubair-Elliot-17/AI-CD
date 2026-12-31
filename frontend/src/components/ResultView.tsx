@@ -16,7 +16,7 @@ import { HighlightedText } from "./HighlightedText";
 function Score({ value: raw, label }: { value: number; label: string }) {
   const value = Math.min(Math.max(raw, 0), 1);
   return (
-    <div role="img" aria-label={`${label}: ${pct(value)}`}>
+    <div role="img" aria-label={`${pct(value)} ${label}`}>
       <p className="text-muted">
         <span className="text-3xl font-bold tabular-nums text-fg">{pct(value)}</span> {label}
       </p>
@@ -47,6 +47,7 @@ function TamperingNotice({
   ].filter(Boolean);
   return (
     <section
+      role="alert"
       className="flex gap-3 rounded-lg border border-ai/40 bg-ai-wash-soft p-4 text-sm"
     >
       <ShieldAlert className="mt-0.5 size-5 shrink-0 text-ai" />
@@ -80,9 +81,9 @@ export function ResultView({ result }: { result: DetectResult }) {
           homoglyphs={tampering.homoglyphs}
         />
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section
-          className="card space-y-4 p-5 lg:order-last"
+          className="card min-w-0 space-y-4 p-5 lg:order-last"
           aria-labelledby="verdict"
         >
           <div>

@@ -70,7 +70,7 @@ export function HighlightedText({ text, sentences }: Props) {
             <span className={clsx("px-1 text-sm text-fg", TONE_CLASS[tone])}>{label}</span>
           </span>
         ))}
-        <span>Unmarked text reads as human.</span>
+        <span>Unmarked text reads as human or is too short to score.</span>
         <span
           className="ml-auto min-h-4 font-medium text-fg"
           aria-live="polite"
