@@ -4,16 +4,19 @@
 """Text extraction for uploaded documents, done in memory (no temp files)."""
 
 import io
+import re
 import zipfile
 from pathlib import PurePath
 
 import docx
+from docx.table import Table, _Cell
 from pypdf import PdfReader
 
 from app.normalize import normalize
 
 SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 MAX_DOCX_BYTES = 20_000_000  # uncompressed
+_SENTENCE_END = re.compile("[.!?:][\"'\u201d\u2019)\\]}]*$")
 
 
 class FileError(ValueError):
@@ -27,11 +30,10 @@ def extract_text(filename: str, data: bytes, max_chars: int) -> str:
         raise FileError("Unsupported file type. Upload a PDF, DOCX, TXT or MD file.")
     try:
         if ext == ".pdf":
-            text = _pdf_text(data, max_chars)
+            text = unwrap_lines(_pdf_text(data, max_chars))
         elif ext == ".docx":
             _check_docx_size(data)
-            document = docx.Document(io.BytesIO(data))
-            text = "\n".join(p.text for p in document.paragraphs)
+            text = "\n".join(_docx_lines(docx.Document(io.BytesIO(data))))
         else:
             text = _decode(data)
     except FileError:
@@ -50,6 +52,34 @@ def _pdf_text(data: bytes, max_chars: int) -> str:
         if length > max_chars:
             break
     return "\n\n".join(pages)
+
+
+def unwrap_lines(text: str) -> str:
+    """Join lines a PDF wrapped mid-sentence. The browser engine follows the same rule."""
+    lines = text.split("\n")
+    longest = max(len(line.strip()) for line in lines)
+    out = [lines[0]]
+    for line, following in zip(lines, lines[1:], strict=False):
+        line = line.strip()
+        wrapped = (
+            line
+            and following.strip()
+            and len(line) >= 0.6 * longest
+            and not _SENTENCE_END.search(line)
+        )
+        out += [" " if wrapped else "\n", following]
+    return "".join(out)
+
+
+def _docx_lines(container):
+    """Paragraphs and table cells, in document order. A merged cell is read once."""
+    for block in container.iter_inner_content():
+        if isinstance(block, Table):
+            cells = dict.fromkeys(cell._tc for row in block.rows for cell in row.cells)
+            for tc in cells:
+                yield from _docx_lines(_Cell(tc, block))
+        else:
+            yield block.text
 
 
 def _check_docx_size(data: bytes) -> None:
