@@ -285,7 +285,7 @@ Backend settings come from `AICD_*` environment variables (see [`backend/.env.ex
 | `AICD_RATE_LIMIT_PER_MINUTE` | `30` | Per client IP, `0` disables |
 | `AICD_MAX_CHARS` | `50000` | |
 
-The frontend reads `VITE_API_URL` at build time. Leave it unset to run the model in the browser.
+The frontend reads `VITE_API_URL` at build time. Leave it unset to run the model in the browser. If you set it on a deploy, also add that origin to `connect-src` in `frontend/vercel.json`, or the browser blocks the requests.
 
 ## API
 
