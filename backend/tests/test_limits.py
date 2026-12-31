@@ -205,3 +205,33 @@ def test_pdf_time_budget_reaches_into_form_xobjects(monkeypatch, caplog, content
     with pytest.raises(files.FileError, match="too complex"):
         files.extract_text("forms.pdf", data, 1_000)
     assert "Impossible to decode XFormObject" in caplog.text  # it was raised inside the form
+
+
+def add_part(data, name, content):
+    buf = io.BytesIO(data)
+    with zipfile.ZipFile(buf, "a", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(name, content)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("name", "start"),
+    [
+        ("word/extra.xml", b"<a>"),
+        ("word/_rels/extra.rels", b"<a>"),
+        ("word/EXTRA.XML", b"<a>"),
+        # python-docx parses by declared content type, so a renamed part is XML all the same.
+        ("word/disguised.png", b"<a>"),
+        ("word/disguised.bin", b"\xef\xbb\xbf<a>"),
+        ("word/utf16.dat", "<a>".encode("utf-16")),
+    ],
+)
+def test_docx_xml_parts_have_a_smaller_cap(name, start):
+    data = add_part(make_docx("hello"), name, start + b"x" * 5_000_000)
+    with pytest.raises(files.FileError, match="too large"):
+        files.extract_text("xml.docx", data, 50_000)
+
+
+def test_docx_images_only_count_towards_the_archive_cap():
+    data = add_part(make_docx("hello"), "word/media/big.png", b"\x89PNG\r\n" + bytes(6_000_000))
+    assert files.extract_text("photo.docx", data, 50_000) == "hello"
