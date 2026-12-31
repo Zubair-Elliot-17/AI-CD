@@ -63,8 +63,9 @@ def create_app(settings: Settings | None = None, detector: Detector | None = Non
     )
 
     def rate_limit(request: Request) -> None:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        client = forwarded.split(",")[0].strip() or (request.client.host if request.client else "")
+        # Only the last hop is added by our proxy; anything before it is client-supplied.
+        forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
+        client = forwarded.split(",")[-1].strip() or (request.client.host if request.client else "")
         if not limiter.allow(client):
             raise HTTPException(429, "Too many requests. Try again in a minute.")
 
