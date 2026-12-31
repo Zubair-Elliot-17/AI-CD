@@ -107,7 +107,7 @@ export default function Detect() {
         onDrop={onDrop}
       >
         {file ? (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div id="checker" tabIndex={-1} className="focus-ring flex min-h-64 scroll-mt-20 flex-col items-center justify-center gap-3 p-6 text-center">
             <FileUp className="size-10 text-muted" aria-hidden="true" />
             <div>
               <p className="font-medium">{file.name}</p>
@@ -126,6 +126,7 @@ export default function Detect() {
           </div>
         ) : (
           <textarea
+            id="checker"
             value={text}
             onChange={(e) => setText(e.target.value)}
             readOnly={busy}
@@ -136,7 +137,7 @@ export default function Detect() {
             placeholder="Paste an essay, article or email here…"
             aria-label="Text to analyse"
             className={clsx(
-              "block min-h-64 w-full resize-y bg-transparent p-5 text-lg leading-8 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-uv placeholder:text-muted sm:px-7",
+              "block min-h-64 w-full scroll-mt-20 resize-y bg-transparent p-5 text-lg leading-8 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-uv placeholder:text-muted sm:px-7",
               busy && "opacity-60",
             )}
           />
