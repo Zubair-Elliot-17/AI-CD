@@ -12,7 +12,7 @@ import {
   type Tensor,
 } from "@huggingface/transformers";
 import { cleanText } from "./analysis";
-import { MODEL_ID, type FromWorker, type ToWorker } from "./protocol";
+import { MODEL_ID, MODEL_REVISION, type FromWorker, type ToWorker } from "./protocol";
 
 env.allowLocalModels = false;
 const BATCH = 8;
@@ -22,8 +22,9 @@ const post = (msg: FromWorker) => self.postMessage(msg);
 
 function load() {
   loaded ??= (async () => {
-    const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID);
+    const tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { revision: MODEL_REVISION });
     const model = await AutoModelForSequenceClassification.from_pretrained(MODEL_ID, {
+      revision: MODEL_REVISION,
       dtype: "q8",
       device: "wasm",
       progress_callback: (p) => {
@@ -34,7 +35,10 @@ function load() {
       Object.entries((model.config as { label2id?: Record<string, number> }).label2id ?? {}).map(([k, v]) => [k.toLowerCase(), v]),
     );
     return { tokenizer, model, aiIndex: label2id.ai ?? 1 };
-  })();
+  })().catch((err) => {
+    loaded = null;
+    throw err;
+  });
   return loaded;
 }
 
@@ -56,6 +60,8 @@ async function predict(texts: string[]) {
       const exps = Array.from(row, (x) => Math.exp(x - max));
       probs[idx[r]] = exps[aiIndex] / exps.reduce((a, b) => a + b, 0);
     }
+    // A single batch finishes at once, so only long texts report progress.
+    if (order.length > BATCH) post({ type: "batch", done: start + idx.length, total: order.length });
   }
   return probs;
 }
@@ -69,7 +75,6 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       post({ type: "scores", id: data.id, scores: await predict(data.texts) });
     }
   } catch (err) {
-    if (data.type === "load") loaded = null;
     const message = err instanceof Error ? err.message : String(err);
     post({ type: "error", id: data.type === "predict" ? data.id : undefined, message });
   }

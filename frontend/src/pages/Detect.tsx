@@ -4,6 +4,7 @@
 import clsx from "clsx";
 import { FileUp, X } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
+import { Link } from "react-router";
 import { ResultView } from "../components/ResultView";
 import { ModelStatus } from "../components/ModelStatus";
 import { api, ApiError, type DetectResult } from "../lib/api";
@@ -30,6 +31,11 @@ export default function Detect() {
   const tooLong = text.length > limits.max_chars;
   const canSubmit =
     !busy && (file !== null || (words >= limits.min_words && !tooLong));
+  const downloading =
+    status.state === "downloading" && status.total > 0
+      ? `Downloading the model: ${Math.round(status.loaded / 1e6)} of ${Math.round(status.total / 1e6)} MB (once)`
+      : null;
+  const scored = status.state === "ready" ? status.scored : undefined;
 
   function attach(f: File | undefined) {
     if (!f || busy) return;
@@ -162,23 +168,33 @@ export default function Detect() {
             <FileUp className="size-4" aria-hidden="true" /> Upload file
           </button>
           {busy ? (
-            <span role="status" className="flex flex-1 items-center gap-3 text-sm text-muted">
-              <progress aria-label="Analysing" className="h-1.5 max-w-48 flex-1" />
-              {status.state === "downloading" ? "Loading the model…" : "Reading each sentence…"}
+            <span className="flex min-w-0 flex-1 items-center gap-3 text-sm text-muted">
+              <progress
+                aria-label="Analysing"
+                className="h-1.5 max-w-48 flex-1"
+                value={scored?.done}
+                max={scored?.total}
+              />
+              {downloading ?? <span role="status">{status.state === "downloading" ? "Loading the model…" : "Reading each sentence…"}</span>}
             </span>
           ) : (
-            !file && (
-              <span
-                className={clsx(
-                  "text-sm tabular-nums",
-                  tooLong ? "text-danger" : "text-muted",
-                )}
-              >
-                {words > 0 && words < limits.min_words
-                  ? `Needs at least ${limits.min_words} words`
-                  : `${words.toLocaleString()} words, ${text.length.toLocaleString()}/${limits.max_chars.toLocaleString()} characters`}
-              </span>
-            )
+            <>
+              {!file && (
+                <span
+                  className={clsx(
+                    "text-sm tabular-nums",
+                    tooLong ? "text-danger" : "text-muted",
+                  )}
+                >
+                  {tooLong
+                    ? `Over the ${limits.max_chars.toLocaleString()} character limit (${text.length.toLocaleString()})`
+                    : words > 0 && words < limits.min_words
+                      ? `Needs at least ${limits.min_words} words`
+                      : `${words.toLocaleString()} words, ${text.length.toLocaleString()}/${limits.max_chars.toLocaleString()} characters`}
+                </span>
+              )}
+              {downloading && <span className="text-sm text-muted">{downloading}</span>}
+            </>
           )}
           <button
             type="button"
@@ -212,6 +228,14 @@ export default function Detect() {
           </button>
         ))}
       </div>
+
+      <p className="mt-3 text-sm text-muted">
+        Checked text is saved in this browser's{" "}
+        <Link to="/history" className="focus-ring rounded underline">
+          History
+        </Link>
+        .
+      </p>
 
       {error && (
         <p
