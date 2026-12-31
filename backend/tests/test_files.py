@@ -48,7 +48,7 @@ def test_wrapped_lines_are_joined():
 
 
 @pytest.mark.parametrize(
-    "end", [".", "!", "?", ":", '."', ".'", ".)", "?]", ".\u201d", ":\u2019", "!}", ". "]
+    "end", [".", "!", "?", ":", '."', ".'", ".)", "?]", ".\u201d", ":\u2019", "!}", ".\u00bb"]
 )
 def test_a_line_that_ends_a_sentence_is_kept(end):
     text = f"{FULL}{end}\n{FULL}"
@@ -59,12 +59,16 @@ def test_short_lines_blank_lines_and_headings_are_kept():
     for text in (
         f"A Short Heading\n{FULL}",
         f"{FULL}\n\n{FULL}",
-        f"{FULL}\n   \n{FULL}",
         f"{FULL}\n",
         "",
         "\n\n",
     ):
         assert unwrap_lines(text) == text
+
+
+def test_lines_are_trimmed_like_the_browser_does():
+    assert unwrap_lines(f"  {FULL} \n and ends. ") == f"{FULL} and ends."
+    assert unwrap_lines(f"{FULL}\n   \n{FULL}") == f"{FULL}\n\n{FULL}"
 
 
 def test_the_sixty_percent_boundary():

@@ -16,7 +16,7 @@ from app.normalize import normalize
 
 SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 MAX_DOCX_BYTES = 20_000_000  # uncompressed
-_SENTENCE_END = re.compile("[.!?:][\"'\u201d\u2019)\\]}]*$")
+_SENTENCE_END = re.compile("[.!?:][\"'\u201d\u2019\u00bb)\\]}]*$")
 
 
 class FileError(ValueError):
@@ -46,7 +46,7 @@ def extract_text(filename: str, data: bytes, max_chars: int) -> str:
 def _pdf_text(data: bytes, max_chars: int) -> str:
     pages, length = [], 0
     for page in PdfReader(io.BytesIO(data)).pages:
-        pages.append(page.extract_text() or "")
+        pages.append(_trim_lines(page.extract_text() or ""))
         # Measured as the length check will see it, so invisible characters don't count.
         length += len(normalize(pages[-1])[0].strip())
         if length > max_chars:
@@ -56,19 +56,19 @@ def _pdf_text(data: bytes, max_chars: int) -> str:
 
 def unwrap_lines(text: str) -> str:
     """Join lines a PDF wrapped mid-sentence. The browser engine follows the same rule."""
-    lines = text.split("\n")
-    longest = max(len(line.strip()) for line in lines)
+    lines = _trim_lines(text).split("\n")
+    longest = max(map(len, lines))
     out = [lines[0]]
     for line, following in zip(lines, lines[1:], strict=False):
-        line = line.strip()
         wrapped = (
-            line
-            and following.strip()
-            and len(line) >= 0.6 * longest
-            and not _SENTENCE_END.search(line)
+            line and following and len(line) >= 0.6 * longest and not _SENTENCE_END.search(line)
         )
         out += [" " if wrapped else "\n", following]
     return "".join(out)
+
+
+def _trim_lines(text: str) -> str:
+    return "\n".join(line.strip() for line in text.split("\n"))
 
 
 def _docx_lines(container):

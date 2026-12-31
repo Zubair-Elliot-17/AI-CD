@@ -141,6 +141,13 @@ def test_pdf_invisible_characters_do_not_cut_a_document_short(monkeypatch):
     assert len(read) == 5
 
 
+def test_pdf_line_padding_does_not_cut_a_document_short(monkeypatch):
+    """Unwrapping trims lines, so the padding must not count towards the early stop."""
+    read = fake_reader(monkeypatch, "word      \n" * 100, pages=5)
+    files.extract_text("padded.pdf", b"%PDF", 3_000)
+    assert len(read) == 5
+
+
 def test_empty_pdf(monkeypatch):
     fake_reader(monkeypatch, None, pages=2)
     assert files.extract_text("blank.pdf", b"%PDF", 100) == ""
