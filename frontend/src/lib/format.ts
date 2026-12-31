@@ -1,11 +1,12 @@
 // AI Content Detector - CSC3003S Capstone Project (2025)
 // Authors: Meekaaeel Booley, Mubashir Dawood, Zubair Elliot
 
-import { ACTIVE_THRESHOLDS, type Verdict } from "./api";
+import { ACTIVE_THRESHOLDS, type DetectResult, type Verdict } from "./api";
+import { verdictFor } from "./engine/analysis";
 
 export const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-export const VERDICT_COPY: Record<Verdict, { title: string; blurb: string }> = {
+const VERDICT_COPY: Record<Verdict, { title: string; blurb: string }> = {
   ai: {
     title: "Likely AI-generated",
     blurb: "The writing has strong statistical signs of a language model.",
@@ -19,6 +20,21 @@ export const VERDICT_COPY: Record<Verdict, { title: string; blurb: string }> = {
     blurb: "The writing looks like a person wrote it.",
   },
 };
+
+const UNSURE_COPY = {
+  title: "Unsure",
+  blurb: "The AI score falls between the human and AI cut-offs, so it can't be called either way.",
+};
+
+type Scored = Pick<DetectResult, "verdict" | "ai_probability" | "ai_sentence_share" | "sentences">;
+
+/** A mixed verdict from split sentences. A score of 0 rules out the document score as the cause. */
+export const isSplit = (r: Scored) => {
+  const scored = r.sentences.filter((s) => s.ai_probability !== null).length;
+  return r.verdict === "mixed" && verdictFor(0, r.ai_sentence_share, scored, ACTIVE_THRESHOLDS) === "mixed";
+};
+
+export const verdictCopy = (r: Scored) => (r.verdict === "mixed" && !isSplit(r) ? UNSURE_COPY : VERDICT_COPY[r.verdict]);
 
 // Blue is human and orange is AI everywhere; a mixed verdict takes neither side.
 export const VERDICT_STYLES: Record<Verdict, { text: string; badge: string }> = {
@@ -56,7 +72,7 @@ export function countWords(text: string) {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
-/** The headline number: AI share of the text for mixed results, document score otherwise. */
-export function headlineScore(r: { verdict: Verdict; ai_probability: number; ai_sentence_share: number }) {
-  return r.verdict === "mixed" ? r.ai_sentence_share : r.ai_probability;
+/** The headline number: AI share of the text when its sentences are split, document score otherwise. */
+export function headlineScore(r: Scored) {
+  return isSplit(r) ? r.ai_sentence_share : r.ai_probability;
 }

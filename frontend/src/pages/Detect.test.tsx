@@ -73,7 +73,7 @@ describe("Detect page (in-browser model)", () => {
     await user.click(analyse);
 
     expect(
-      await screen.findByRole("heading", { name: "Mixed signals" }),
+      await screen.findByRole("heading", { name: "Unsure" }),
     ).toBeInTheDocument();
     expect(history.list()[0].id).toBe(result.id);
     expect(engine.detectText.mock.calls[0][0]).toContain("bike");
@@ -162,7 +162,7 @@ describe("Detect page (FastAPI backend)", () => {
     await user.click(screen.getByRole("button", { name: /analyse/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Mixed signals" }),
+      await screen.findByRole("heading", { name: "Unsure" }),
     ).toBeInTheDocument();
     const [, init] = fetchMock.mock.calls.find(
       ([url]) => url === "http://api.test/api/detect",
