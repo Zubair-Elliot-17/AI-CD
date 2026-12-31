@@ -11,10 +11,21 @@ import {
   type PreTrainedTokenizer,
   type Tensor,
 } from "@huggingface/transformers";
+// The ONNX runtime that transformers depends on, copied into the build from node_modules.
+import asyncifyMjs from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
+import asyncifyWasm from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
+import plainMjs from "onnxruntime-web/ort-wasm-simd-threaded.mjs?url";
+import plainWasm from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { cleanText } from "./analysis";
 import { MODEL_ID, MODEL_REVISION, type FromWorker, type ToWorker } from "./protocol";
 
 env.allowLocalModels = false;
+// Serve the runtime ourselves instead of jsDelivr, keeping transformers' choice of build (older Safari needs the plain one).
+const wasm = env.backends.onnx.wasm!;
+const asyncify = (wasm.wasmPaths as { mjs?: string } | undefined)?.mjs?.includes("asyncify") ?? true;
+wasm.wasmPaths = asyncify ? { mjs: asyncifyMjs, wasm: asyncifyWasm } : { mjs: plainMjs, wasm: plainWasm };
+// The wasm cache would load the glue script from a blob: URL, which the CSP blocks.
+env.useWasmCache = false;
 const BATCH = 8;
 
 let loaded: Promise<{ tokenizer: PreTrainedTokenizer; model: PreTrainedModel; aiIndex: number }> | null = null;

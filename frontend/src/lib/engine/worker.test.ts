@@ -10,7 +10,7 @@ const hf = vi.hoisted(() => ({
 }));
 
 vi.mock("@huggingface/transformers", () => ({
-  env: { backends: { onnx: { wasm: { wasmPaths: { mjs: "cdn.asyncify.mjs" } } } } },
+  env: { useWasmCache: true, backends: { onnx: { wasm: { wasmPaths: { mjs: "cdn.asyncify.mjs" } } } } },
   AutoTokenizer: { from_pretrained: hf.tokenizer },
   AutoModelForSequenceClassification: { from_pretrained: hf.model },
 }));
@@ -28,6 +28,15 @@ describe("model worker", () => {
       Object.assign(async (rows: number) => ({ logits: { dims: [rows, 2], data: new Float32Array(rows * 2) } }), { config: {} }),
     );
     await import("./worker");
+  });
+
+  it("loads the ONNX runtime from this site, not a CDN", async () => {
+    const { env } = await import("@huggingface/transformers");
+    const paths = env.backends.onnx.wasm!.wasmPaths as { mjs: string; wasm: string };
+    expect(paths.mjs).toMatch(/ort-wasm-simd-threaded\.asyncify\.mjs/);
+    expect(paths.wasm).toMatch(/ort-wasm-simd-threaded\.asyncify\.wasm/);
+    expect(paths.mjs + paths.wasm).not.toContain("cdn");
+    expect(env.useWasmCache).toBe(false);
   });
 
   it("downloads a pinned revision of the model and tokenizer", async () => {
