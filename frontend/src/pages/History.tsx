@@ -9,7 +9,7 @@ import {
   formatDate,
   headlineScore,
   pct,
-  VERDICT_COPY,
+  verdictCopy,
   VERDICT_STYLES,
 } from "../lib/format";
 import { history, useHistory } from "../lib/history";
@@ -89,7 +89,7 @@ export default function History() {
                         style.badge,
                       )}
                     >
-                      {VERDICT_COPY[e.verdict].title}
+                      {verdictCopy(e).title}
                     </span>
                     {formatDate(e.created_at)}, {e.word_count.toLocaleString()}{" "}
                     words

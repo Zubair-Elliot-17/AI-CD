@@ -14,10 +14,12 @@ export const LIMITS = { min_words: 10, max_chars: 50_000, max_file_bytes: 5_000_
 export type EngineStatus =
   | { state: "idle" }
   | { state: "loading"; loaded: number; total: number }
-  | { state: "ready" }
+  | { state: "ready"; scored?: { done: number; total: number } }
   | { state: "error"; message: string };
 
 export class EngineError extends Error {}
+
+const LOAD_FAILED = "The model couldn't load. Check your connection and try again.";
 
 let worker: Worker | null = null;
 let status: EngineStatus = { state: "idle" };
@@ -30,16 +32,25 @@ function setStatus(s: EngineStatus) {
   listeners.forEach((l) => l(s));
 }
 
+/** The worker can't be reused after a failed load or a crash, so the next call starts a new one. */
+function fail() {
+  worker?.terminate();
+  worker = null;
+  setStatus({ state: "error", message: LOAD_FAILED });
+  pending.forEach((p) => p.reject(new EngineError(LOAD_FAILED)));
+  pending.clear();
+}
+
 function onMessage({ data }: MessageEvent<FromWorker>) {
   if (data.type === "progress") setStatus({ state: "loading", loaded: data.loaded, total: data.total });
   else if (data.type === "ready") setStatus({ state: "ready" });
-  else if (data.type === "scores") {
-    pending.get(data.id)?.resolve(data.scores);
-    pending.delete(data.id);
-  } else if (data.id === undefined) {
-    setStatus({ state: "error", message: data.message });
-  } else {
-    pending.get(data.id)?.reject(new EngineError(data.message));
+  else if (data.type === "batch") setStatus({ state: "ready", scored: { done: data.done, total: data.total } });
+  else if (data.id === undefined) fail();
+  else {
+    if (status.state === "ready" && status.scored) setStatus({ state: "ready" });
+    if (data.type === "scores") pending.get(data.id)?.resolve(data.scores);
+    // Not an EngineError: the API layer replaces the library's message with its own.
+    else pending.get(data.id)?.reject(new Error(data.message));
     pending.delete(data.id);
   }
 }
@@ -60,6 +71,7 @@ export const engine = {
     if (!worker) {
       worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = onMessage;
+      worker.onerror = fail;
     }
     setStatus({ state: "loading", loaded: 0, total: 0 });
     worker.postMessage({ type: "load" });

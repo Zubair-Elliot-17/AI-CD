@@ -4,7 +4,7 @@
 import clsx from "clsx";
 import { Moon, Sun } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { GitHubIcon } from "./GitHubIcon";
 
 export const REPO_URL = "https://github.com/Zubair-Elliot-17/AI-CD";
@@ -40,8 +40,15 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   );
 
 export function Layout() {
+  const home = useLocation().pathname === "/";
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href={home ? "#checker" : "#main"}
+        className="focus-ring sr-only z-30 rounded-md bg-raised font-semibold focus:not-sr-only focus:absolute focus:left-3 focus:top-2 focus:px-3 focus:py-2"
+      >
+        {home ? "Skip to the text box" : "Skip to content"}
+      </a>
       <header className="sticky top-0 z-20 border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-6">
           <Link to="/" aria-label="AI-CD home" className="focus-ring mr-auto flex items-center gap-2 rounded-md">
@@ -72,7 +79,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
 
