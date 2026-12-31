@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     if: vars.HF_SPACE != ''
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - run: uv run --with huggingface_hub python scripts/deploy_space.py "${{ vars.HF_SPACE }}"
         env:
