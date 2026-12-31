@@ -1,0 +1,146 @@
+# AI Content Detector - CSC3003S Capstone Project (2025)
+# Authors: Meekaaeel Booley, Mubashir Dawood, Zubair Elliot
+
+import asyncio
+import io
+import zipfile
+
+import docx
+import pytest
+
+from app import files
+from app.limits import BodyLimit
+
+
+def upload(client, name, data):
+    return client.post("/api/detect/file", files={"file": (name, data)})
+
+
+def make_docx(*paragraphs):
+    document = docx.Document()
+    for paragraph in paragraphs:
+        document.add_paragraph(paragraph)
+    buf = io.BytesIO()
+    document.save(buf)
+    return buf.getvalue()
+
+
+def test_rejects_text_over_the_schema_limit(client):
+    res = client.post("/api/detect", json={"text": "a" * 200_001})
+    assert res.status_code == 422
+
+
+def test_rejects_oversized_body(client, settings):
+    res = client.post(
+        "/api/detect",
+        content=b"x" * (settings.max_file_bytes + 500_001),
+        headers={"Content-Type": "application/json", "Origin": "http://localhost:5173"},
+    )
+    assert res.status_code == 413
+    assert res.json()["detail"] == "Request is too large."
+    assert res.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_body_limit_counts_streamed_chunks():
+    """No Content-Length: the bytes are counted as they arrive, and reading stops."""
+    received, sent = [], []
+
+    async def receive():
+        received.append(1)
+        return {"type": "http.request", "body": b"x" * 40, "more_body": True}
+
+    async def send(message):
+        sent.append(message)
+
+    async def app(scope, receive, send):
+        raise AssertionError("an oversized body must not reach the app")
+
+    asyncio.run(BodyLimit(app, max_bytes=100)({"type": "http"}, receive, send))
+    assert sent[0]["status"] == 413
+    assert len(received) == 3
+
+
+def test_body_limit_replays_chunks_in_order():
+    chunks = [
+        {"type": "http.request", "body": b"ab", "more_body": True},
+        {"type": "http.request", "body": b"cd", "more_body": False},
+    ]
+    seen = []
+
+    async def receive():
+        return chunks.pop(0)
+
+    async def app(scope, receive, send):
+        seen.append(await receive())
+
+    asyncio.run(BodyLimit(app, max_bytes=4)({"type": "http"}, receive, None))
+    assert seen == [{"type": "http.request", "body": b"abcd", "more_body": False}]
+
+
+def test_rejects_docx_that_unzips_too_large(client, monkeypatch):
+    monkeypatch.setattr(files, "MAX_DOCX_BYTES", 100_000)
+    res = upload(client, "bomb.docx", make_docx("a " * 100_000))
+    assert res.status_code == 400
+    assert "too large" in res.json()["detail"]
+
+
+def test_docx_size_check_ignores_lying_headers(monkeypatch):
+    monkeypatch.setattr(files, "MAX_DOCX_BYTES", 100_000)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", b"a" * 200_000)
+    data = bytearray(buf.getvalue())
+    # Claim 10 uncompressed bytes in both the local and central headers.
+    for signature, offset in ((b"PK\x03\x04", 22), (b"PK\x01\x02", 24)):
+        at = data.index(signature) + offset
+        data[at : at + 4] = (10).to_bytes(4, "little")
+    with pytest.raises(files.FileError, match="too large"):
+        files.extract_text("lie.docx", bytes(data), 50_000)
+
+
+def test_rejects_docx_with_unusual_compression():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_BZIP2) as archive:
+        archive.writestr("word/document.xml", b"a" * 200_000)
+    with pytest.raises(files.FileError):
+        files.extract_text("odd.docx", buf.getvalue(), 50_000)
+
+
+class FakePage:
+    def __init__(self, text, read):
+        self.text, self.read = text, read
+
+    def extract_text(self):
+        self.read.append(1)
+        return self.text
+
+
+def fake_reader(monkeypatch, page_text, pages):
+    read = []
+
+    class Reader:
+        def __init__(self, stream):
+            self.pages = [FakePage(page_text, read) for _ in range(pages)]
+
+    monkeypatch.setattr(files, "PdfReader", Reader)
+    return read
+
+
+def test_pdf_extraction_stops_once_too_long(client, settings, monkeypatch):
+    read = fake_reader(monkeypatch, "word " * 2_000, pages=100)
+    res = upload(client, "long.pdf", b"%PDF")
+    assert res.status_code == 400
+    assert res.json()["detail"] == f"Text must be under {settings.max_chars:,} characters."
+    assert len(read) < 10
+
+
+def test_pdf_invisible_characters_do_not_cut_a_document_short(monkeypatch):
+    """Stripped characters must not count, or a truncated document would be scored."""
+    read = fake_reader(monkeypatch, "word\u200b\u200b\u200b\u200b\u200b\u200b " * 100, pages=5)
+    files.extract_text("sneaky.pdf", b"%PDF", 3_000)
+    assert len(read) == 5
+
+
+def test_empty_pdf(monkeypatch):
+    fake_reader(monkeypatch, None, pages=2)
+    assert files.extract_text("blank.pdf", b"%PDF", 100) == ""
