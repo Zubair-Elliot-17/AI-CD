@@ -86,7 +86,7 @@ Brackets are 95% confidence intervals: bootstrap for AUROC, Wilson for rates ([`
 | | PyTorch (full precision) | 8-bit, original cut-offs | **8-bit, own cut-offs (live site)** |
 |---|---|---|---|
 | AUROC, clean text | 0.923 [0.911–0.935] | 0.922 [0.909–0.934] | **0.922** [0.909–0.934] |
-| Human texts judged human (n=1,074) | 74% [71–76] | 70% [67–73] | **74%** [71–77] |
+| Human texts judged human (n=1,074) | 74% [71–76] | 70% [67–73] | **74%** [71–76] |
 | Human texts called AI (n=1,074) | 6.9% [5.5–8.6] | 8.8% [7.3–10.7] | **4.5%** [3.4–5.9] |
 | AI texts called AI (n=1,400) | 68% [66–71] | 70% [67–72] | **69%** [66–71] |
 | Mixed documents called mixed (n=150) | 75% [67–81] | 80% [73–86] | **85%** [78–90] |
