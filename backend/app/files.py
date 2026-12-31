@@ -75,9 +75,11 @@ def _docx_lines(container):
     """Paragraphs and table cells, in document order. A merged cell is read once."""
     for block in container.iter_inner_content():
         if isinstance(block, Table):
-            cells = dict.fromkeys(cell._tc for row in block.rows for cell in row.cells)
-            for tc in cells:
-                yield from _docx_lines(_Cell(tc, block))
+            # Not row.cells: its cost follows gridSpan and vMerge, which the file controls.
+            for tr in block._tbl.tr_lst:
+                for tc in tr.tc_lst:
+                    if tc.vMerge != "continue":
+                        yield from _docx_lines(_Cell(tc, block))
         else:
             yield block.text
 

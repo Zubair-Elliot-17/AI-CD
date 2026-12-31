@@ -79,3 +79,26 @@ def test_the_sixty_percent_boundary():
 
 def test_txt_files_keep_their_line_breaks():
     assert extract_text("a.txt", f"{FULL}\n{FULL}".encode(), 1_000) == f"{FULL}\n{FULL}"
+
+
+def docx_with_table(rows):
+    document = docx.Document()
+    table = document.add_table(rows=rows, cols=1)
+    return document, [row._tr.tc_lst[0] for row in table.rows]
+
+
+def test_docx_huge_grid_span_is_read_once():
+    """row.cells would repeat the cell once per spanned column: an attacker picks the number."""
+    document, (tc,) = docx_with_table(1)
+    tc.get_or_add_tcPr().get_or_add_gridSpan().val = 2_000_000_000
+    tc.p_lst[0].add_r().text = "Wide"
+    assert extract_text("t.docx", saved(document), 1_000) == "Wide"
+
+
+def test_docx_long_vertical_merge_is_read_once():
+    """row.cells recurses up a merge chain: deep enough overflows, long enough is quadratic."""
+    document, cells = docx_with_table(3_000)
+    cells[0].p_lst[0].add_r().text = "Tall"
+    for i, tc in enumerate(cells):
+        tc.get_or_add_tcPr().vMerge_val = "restart" if i == 0 else "continue"
+    assert extract_text("t.docx", saved(document), 1_000) == "Tall"
