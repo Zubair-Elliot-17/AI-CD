@@ -111,7 +111,16 @@ Human texts flagged by the rebuilt model, by domain (classifier level, document 
 
 The peer-review figure rests on 4 texts out of 33, so read it as "somewhere between low and a quarter", not as 12%.
 
-<!-- newer-models -->
+### A small check on newer models
+
+The benchmark's generators date from 2023 and 2024. As a spot check, two small Qwen models run locally in [Ollama](https://ollama.com) each wrote 100 texts, which were scored the way the website scores them (8-bit model, its own cut-offs).
+
+| Generator | Texts | Called AI | Called mixed | Called human |
+|---|---|---|---|---|
+| Qwen 3.5 4B | 100 | 95% [89–98] | 5 | 0 |
+| Qwen 3.5 9B | 100 | 94% [88–97] | 6 | 0 |
+
+**Do not set these against the 69% above, or read them as "newer models are caught".** The texts are not comparable with the benchmark's: the prompts are ours, the topics come from the opening words of the benchmark's human texts, thinking mode was off, and nobody edited or paraphrased the output. It is one model family, in small sizes, and says nothing about current hosted models such as the latest GPT, Claude or Gemini. It also measures detection only, with no new human texts. Replies that were cut off or outside 60–600 words were discarded and replaced (18 for the 4B model, 7 for the 9B). The script and per-text scores are in [`eval/newer_models.py`](backend/eval/newer_models.py) and [`newer_models.json`](backend/eval/newer_models.json).
 
 ## Features
 
