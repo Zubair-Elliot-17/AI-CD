@@ -339,3 +339,7 @@ Vercel also builds a **preview deployment** for every pull request, so a change 
 - Benchmark data: [Anthropic/persuasion](https://huggingface.co/datasets/Anthropic/persuasion) (CC BY-NC-SA 4.0) and the [COLING 2025 MGT shared task](https://huggingface.co/datasets/Jinyan1/COLING_2025_MGT_en). Attacks follow [RAID](https://github.com/liamdugan/raid) (Dugan et al., 2024).
 - Detection model: [fakespot-ai/roberta-base-ai-text-detection-v1](https://huggingface.co/fakespot-ai/roberta-base-ai-text-detection-v1) (Apache-2.0), from Mozilla's Fakespot team ([ApolloDFT](https://github.com/FakespotAILabs/ApolloDFT)).
 - Built for CSC3003S at the University of Cape Town.
+
+## Licence
+
+All rights reserved by the authors; see [LICENSE](LICENSE). Third-party models, datasets and libraries keep their own licences.
