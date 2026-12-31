@@ -51,7 +51,7 @@ def _run(target, args: tuple) -> tuple[bool, str]:
         child.start()
         sender.close()  # so a child that dies reads as end-of-file
         return receiver.recv() if receiver.poll(EXTRACT_SECONDS) else too_complex
-    except EOFError:
+    except (EOFError, OSError):  # died before or during the reply
         return too_complex
     finally:
         if child.pid is not None:

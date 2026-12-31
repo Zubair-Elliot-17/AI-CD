@@ -43,6 +43,8 @@ def extract_text(filename: str, data: bytes, max_chars: int) -> str:
             text = _decode(data)
     except FileError:
         raise
+    except MemoryError as exc:  # the child's memory cap
+        raise FileError("That file is too complex to read. Paste the text instead.") from exc
     except Exception as exc:
         raise FileError(f"Couldn't read {ext[1:].upper()} file. Is it corrupted?") from exc
     return text.strip()
