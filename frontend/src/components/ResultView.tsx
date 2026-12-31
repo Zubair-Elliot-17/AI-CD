@@ -2,7 +2,7 @@
 // Authors: Meekaaeel Booley, Mubashir Dawood, Zubair Elliot
 
 import clsx from "clsx";
-import { Cpu, FileText, Info, ShieldAlert, Type } from "lucide-react";
+import { FileText, Info, ShieldAlert, Type } from "lucide-react";
 import type { DetectResult } from "../lib/api";
 import {
   headlineScore,
@@ -10,66 +10,24 @@ import {
   VERDICT_COPY,
   VERDICT_STYLES,
 } from "../lib/format";
-import { useEffect, useState } from "react";
 import { HighlightedText } from "./HighlightedText";
 
-/** Counts from 0 up to target over ~900ms; jumps straight there under reduced motion. */
-function useCountUp(target: number) {
-  const still =
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (still) return;
-    let frame = 0;
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - t0) / 900);
-      setValue(target * (1 - (1 - t) ** 3));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, still]);
-  return still ? target : value;
-}
-
-// One bar split between the two colours the highlights use: blue for human, amber for AI.
+// One bar split between the two colours the highlights use: blue for human, orange for AI.
 function Score({ value: raw, label }: { value: number; label: string }) {
   const value = Math.min(Math.max(raw, 0), 1);
-  const shown = useCountUp(value);
   return (
-    <div
-      role="img"
-      aria-label={`${label}: ${pct(value)}`}
-      className="w-full shrink-0 sm:w-48"
-    >
-      <p className="font-display text-6xl font-semibold tracking-tight tabular-nums">
-        {pct(shown)}
+    <div role="img" aria-label={`${pct(value)} ${label}`}>
+      <p className="text-muted">
+        <span className="text-3xl font-bold tabular-nums text-fg">{pct(value)}</span> {label}
       </p>
-      <p className="mt-1 text-sm text-muted">{label}</p>
-      <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-sm">
-        <span
-          className="bg-human"
-          style={{ width: `${(1 - shown) * 100}%` }}
-        />
-        <span className="flex-1 bg-ai" />
+      <div className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-sm">
+        <span className="bg-class-human" style={{ width: `${(1 - value) * 100}%` }} />
+        <span className="flex-1 bg-class-ai" />
       </div>
-      <p className="mt-1.5 flex justify-between text-xs text-muted">
+      <p className="mt-1 flex justify-between text-sm text-muted">
         <span>Human</span>
         <span>AI</span>
       </p>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 font-display text-lg font-semibold tabular-nums">
-        {value}
-      </dd>
     </div>
   );
 }
@@ -90,7 +48,7 @@ function TamperingNotice({
   return (
     <section
       role="alert"
-      className="rise flex gap-3 rounded-lg border border-ai/40 bg-ai-wash-soft p-4 text-sm"
+      className="flex gap-3 rounded-lg border border-ai/40 bg-ai-wash-soft p-4 text-sm"
     >
       <ShieldAlert className="mt-0.5 size-5 shrink-0 text-ai" />
       <div>
@@ -116,75 +74,50 @@ export function ResultView({ result }: { result: DetectResult }) {
   const tampering = result.tampering;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {tampering && tampering.invisible_chars + tampering.homoglyphs > 0 && (
         <TamperingNotice
           invisible={tampering.invisible_chars}
           homoglyphs={tampering.homoglyphs}
         />
       )}
-      <section
-        className="rise card flex flex-col gap-8 p-6 sm:flex-row sm:p-8"
-        aria-labelledby="verdict"
-      >
-        {/* A mixed document's overall score is misleading, so show how much of it reads as AI. */}
-        <Score
-          value={headlineScore(result)}
-          label={mixed ? "AI text" : "AI score"}
-        />
-        <div className="w-full min-w-0 flex-1">
-          <h2
-            id="verdict"
-            className={clsx(
-              "font-display text-3xl font-semibold tracking-tight sm:text-4xl",
-              style.text,
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section
+          className="card min-w-0 space-y-4 p-5 lg:order-last"
+          aria-labelledby="verdict"
+        >
+          <div>
+            <h2 id="verdict" className={clsx("text-2xl font-bold", style.text)}>
+              {copy.title}
+            </h2>
+            <p className="mt-1 text-muted">{copy.blurb}</p>
+          </div>
+          {/* A mixed document's overall score is misleading, so show how much of it reads as AI. */}
+          <Score
+            value={headlineScore(result)}
+            label={mixed ? "of the text reads as AI" : "AI score"}
+          />
+          <p className="flex items-center gap-1.5 border-t border-line pt-3 text-sm text-muted">
+            {result.source === "file" ? (
+              <FileText className="size-4 shrink-0" />
+            ) : (
+              <Type className="size-4 shrink-0" />
             )}
-          >
-            {copy.title}
-          </h2>
-          <p className="mt-2 text-muted">{copy.blurb}</p>
-          <span
-            className={clsx(
-              "mt-3 inline-flex rounded px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
-              style.badge,
-            )}
-          >
-            {mixed ? "Split verdict" : `${pct(result.confidence)} confidence`}
-          </span>
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-4">
-            <Stat
-              label={mixed ? "Document score" : "AI-leaning text"}
-              value={pct(
-                mixed ? result.ai_probability : result.ai_sentence_share,
-              )}
-            />
-            <Stat label="Words" value={result.word_count.toLocaleString()} />
-            <Stat label="Sentences scored" value={String(scored)} />
-            <Stat
-              label="Analysis time"
-              value={`${(result.elapsed_ms / 1000).toFixed(1)}s`}
-            />
-          </dl>
-          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-            <span className="flex items-center gap-1">
-              {result.source === "file" ? (
-                <FileText className="size-3.5" />
-              ) : (
-                <Type className="size-3.5" />
-              )}
-              {result.filename ?? "Pasted text"}
-            </span>
-            <span className="flex items-center gap-1">
-              <Cpu className="size-3.5" />
-              Model: {modelName}
-            </span>
+            <span className="truncate">{result.filename ?? "Pasted text"}</span>
           </p>
-        </div>
-      </section>
+          <details className="text-sm text-muted">
+            <summary className="focus-ring w-fit cursor-pointer rounded">Details</summary>
+            <p className="mt-1">
+              {result.word_count.toLocaleString()} words, {scored} sentences scored in{" "}
+              {(result.elapsed_ms / 1000).toFixed(1)}s. Model: {modelName}
+            </p>
+          </details>
+        </section>
 
-      <HighlightedText text={result.text} sentences={result.sentences} />
+        <HighlightedText text={result.text} sentences={result.sentences} />
+      </div>
 
-      <p className="flex gap-2 text-xs text-muted">
+      <p className="flex gap-2 text-sm text-muted">
         <Info className="mt-px size-4 shrink-0" />
         AI detectors can produce false positives, especially on short, formal or
         non-native English writing. Use this as one signal, never as proof of

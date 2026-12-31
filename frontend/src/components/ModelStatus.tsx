@@ -9,6 +9,8 @@ const mb = (bytes: number) => Math.round(bytes / 1e6);
 
 function copy(s: ModelState) {
   switch (s.state) {
+    case "idle":
+      return "Runs on your device. The first check downloads a 125 MB model.";
     case "checking":
       return "Starting the model…";
     case "downloading":
@@ -32,7 +34,7 @@ export function ModelStatus({ status }: { status: ModelState }) {
           className={clsx(
             "size-2 shrink-0 rounded-full",
             status.state === "ready" && "bg-human",
-            ["checking", "waking", "downloading"].includes(status.state) && "animate-pulse bg-muted",
+            ["idle", "checking", "waking", "downloading"].includes(status.state) && "bg-muted",
             status.state === "offline" && "bg-danger",
           )}
         />

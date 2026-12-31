@@ -35,21 +35,21 @@ function ThemeToggle() {
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   clsx(
-    "focus-ring rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-150 sm:px-3.5",
-    isActive ? "bg-fg/10 text-fg" : "text-muted hover:text-fg",
+    "focus-ring border-b-2 px-2 py-1 font-semibold transition-colors duration-150 sm:px-3",
+    isActive ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg",
   );
 
 export function Layout() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-6">
           <Link to="/" aria-label="AI-CD home" className="focus-ring mr-auto flex items-center gap-2 rounded-md">
             <img src="/favicon.svg" alt="" className="size-7" />
-            <span className="hidden font-display text-xl font-semibold tracking-tight sm:inline">AI-CD</span>
+            <span className="whitespace-nowrap text-xl font-bold max-[399px]:hidden">AI-CD</span>
           </Link>
           <nav className="flex items-center sm:gap-1">
-            <NavLink to="/detect" className={navClass}>
+            <NavLink to="/" end className={navClass}>
               Detector
             </NavLink>
             <NavLink to="/benchmarks" className={navClass}>
@@ -64,7 +64,7 @@ export function Layout() {
             target="_blank"
             rel="noreferrer"
             aria-label="Source code on GitHub"
-            className="focus-ring rounded-md p-2 text-muted transition-[color,background-color,transform] duration-150 ease-out hover:bg-fg/[0.07] hover:text-fg active:scale-[0.94]"
+            className="focus-ring hidden rounded-md p-2 text-muted transition-[color,background-color,transform] duration-150 ease-out hover:bg-fg/[0.07] hover:text-fg active:scale-[0.94] sm:block"
           >
             <GitHubIcon className="size-5" />
           </a>
@@ -81,7 +81,12 @@ export function Layout() {
           <p>
             Built by Meekaaeel Booley, Mubashir Dawood and Zubair Elliot for the UCT CSC3003S capstone.
           </p>
-          <p>Results are probabilistic. Don't treat them as proof.</p>
+          <p>
+            Results are probabilistic. Don't treat them as proof.{" "}
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="focus-ring rounded underline">
+              Source code
+            </a>
+          </p>
         </div>
       </footer>
       <ScrollRestoration />

@@ -1,7 +1,7 @@
 // AI Content Detector - CSC3003S Capstone Project (2025)
 // Authors: Meekaaeel Booley, Mubashir Dawood, Zubair Elliot
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,14 +27,10 @@ function json(body: unknown, status = 200) {
   );
 }
 
-// Results are held for the minimum analysis time, so tests run on fake timers and skip ahead.
 let user: ReturnType<typeof userEvent.setup>;
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  user = userEvent.setup();
 });
-afterEach(() => vi.useRealTimers());
-const skipAnalysis = () => act(() => vi.advanceTimersByTimeAsync(5000));
 
 function renderPage() {
   const router = createMemoryRouter([{ path: "/", element: <Detect /> }]);
@@ -45,6 +41,7 @@ const engine = vi.hoisted(() => ({
   detectText: vi.fn(),
   detectFile: vi.fn(),
   status: { state: "ready" },
+  load: vi.fn(),
 }));
 
 vi.mock("../lib/engine", async (original) => {
@@ -53,7 +50,7 @@ vi.mock("../lib/engine", async (original) => {
     ...actual,
     detectText: engine.detectText,
     detectFile: engine.detectFile,
-    engine: { status: engine.status, load: vi.fn(), subscribe: () => () => {} },
+    engine: { status: engine.status, load: engine.load, subscribe: () => () => {} },
   };
 });
 
@@ -75,14 +72,29 @@ describe("Detect page (in-browser model)", () => {
     await user.click(screen.getByRole("button", { name: "Mixed sample" }));
     await user.click(analyse);
 
-    expect(await screen.findByText("Cleaning the text…")).toBeInTheDocument();
-    expect(history.list()).toHaveLength(0);
-    await skipAnalysis();
     expect(
       await screen.findByRole("heading", { name: "Mixed signals" }),
     ).toBeInTheDocument();
     expect(history.list()[0].id).toBe(result.id);
     expect(engine.detectText.mock.calls[0][0]).toContain("bike");
+  });
+
+  it("downloads the model only once someone uses the detector", async () => {
+    renderPage();
+    expect(engine.load).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("textbox"));
+    expect(engine.load).toHaveBeenCalled();
+  });
+
+  it("asks before a sample replaces typed text", async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    renderPage();
+    await user.type(screen.getByRole("textbox"), "my own words");
+    await user.click(screen.getByRole("button", { name: "AI sample" }));
+    expect(confirm).toHaveBeenCalled();
+    expect(screen.getByRole("textbox")).toHaveValue("my own words");
+    vi.unstubAllGlobals();
   });
 
   it("shows the engine's validation message", async () => {
@@ -149,7 +161,6 @@ describe("Detect page (FastAPI backend)", () => {
     await user.click(screen.getByRole("button", { name: "Mixed sample" }));
     await user.click(screen.getByRole("button", { name: /analyse/i }));
 
-    await skipAnalysis();
     expect(
       await screen.findByRole("heading", { name: "Mixed signals" }),
     ).toBeInTheDocument();

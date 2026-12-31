@@ -54,26 +54,6 @@ const ACTUAL_LABEL = {
   mixed: "Mixed (human + AI passage)",
 } as const;
 
-function Stat({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note: ReactNode;
-}) {
-  return (
-    <div className="card p-5">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 font-display text-4xl font-semibold tabular-nums">
-        {value}
-      </p>
-      <p className="mt-2 text-sm text-muted">{note}</p>
-    </div>
-  );
-}
-
 function Section({
   title,
   lede,
@@ -84,8 +64,8 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="card p-5 sm:p-6">
-      <h2 className="font-display text-xl font-semibold">{title}</h2>
+    <section className="border-t border-line pt-6">
+      <h2 className="text-xl font-semibold">{title}</h2>
       <p className="mt-1 max-w-2xl text-sm text-muted">{lede}</p>
       <div className="mt-5">{children}</div>
     </section>
@@ -110,7 +90,7 @@ export default function Benchmarks() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-4xl font-semibold tracking-tight">
+      <h1 className="text-3xl font-bold">
         How accurate is it?
       </h1>
       <p className="mt-3 max-w-2xl text-muted">
@@ -126,40 +106,22 @@ export default function Benchmarks() {
         verify.
       </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <Stat
-          label="AUROC, clean text"
-          value={auc(now.conditions.clean.auroc)}
-          note={
-            <>
-              Up from {auc(then.conditions.clean.auroc)} for the 2025 model. 1.0
-              is perfect, 0.5 is a coin flip.
-            </>
-          }
-        />
-        <Stat
-          label="Human texts wrongly flagged as AI"
-          value={pct(now.conditions.clean.fpr)}
-          note={
-            <>
-              At the app's {pct(benchmark.threshold)} threshold. The 2025 model
-              flagged {pct(then.conditions.clean.fpr)}.
-            </>
-          }
-        />
-        <Stat
-          label="Worst AUROC under attack"
-          value={auc(worstAttack(now))}
-          note={
-            <>
-              Without the input clean-up, the same model drops to{" "}
-              {auc(worstAttack(raw))}.
-            </>
-          }
-        />
-      </div>
+      <dl className="mt-6 max-w-2xl divide-y divide-line border-y border-line">
+        {[
+          ["AUROC on clean text (1.0 is perfect)", auc(now.conditions.clean.auroc), `2025 model: ${auc(then.conditions.clean.auroc)}`],
+          [`Human texts wrongly flagged, at the app's ${pct(benchmark.threshold)} threshold`, pct(now.conditions.clean.fpr), `2025 model: ${pct(then.conditions.clean.fpr)}`],
+          ["Worst AUROC under attack", auc(worstAttack(now)), `Without clean-up: ${auc(worstAttack(raw))}`],
+        ].map(([label, value, note]) => (
+          <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
+            <dt>{label}</dt>
+            <dd className="tabular-nums">
+              <strong>{value}</strong> <span className="ml-2 text-sm text-muted">{note}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      <div className="mt-6 space-y-6">
+      <div className="mt-10 space-y-10">
         <Section
           title="Catching AI text without accusing people"
           lede="Each curve shows how much AI text a detector catches (up) against how many human texts it wrongly flags (right). The closer a curve hugs the top-left corner, the better. Hover to compare at any false-positive rate."
@@ -571,7 +533,7 @@ export default function Benchmarks() {
       </div>
 
       <div className="mt-10 flex justify-center">
-        <Link to="/detect" className="focus-ring btn">
+        <Link to="/" className="focus-ring btn">
           Check your own text
         </Link>
       </div>
