@@ -10,6 +10,10 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1; remove when it allows newer.
+      - dependency-name: typescript
+        versions: [">=6.1"]
   - package-ecosystem: uv
     directory: /backend
     schedule:
