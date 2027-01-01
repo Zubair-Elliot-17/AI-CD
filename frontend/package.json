@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/source-sans-3": "^6.0.2",
-    "@huggingface/transformers": "^4.3.2",
+    "@huggingface/transformers": "^4.4.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",
     "mammoth": "^1.13.1",
@@ -38,7 +38,7 @@
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.3",
-    "typescript": "~6.0",
+    "typescript": "~7.1",
     "typescript-eslint": "^8.71.1",
     "vite": "^8.3.3",
     "vitest": "^5.1.2"
